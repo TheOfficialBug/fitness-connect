@@ -1,0 +1,22 @@
+{
+ "data": [
+  {
+   "date": "2026-03-01",
+   "source": {
+    "provider": "garmin",
+    "device_name": "Garmin"
+   },
+   "steps": 8200,
+   "intensity_minutes": {
+    "light": 10,
+    "moderate": 22,
+    "vigorous": 14
+   }
+  }
+ ],
+ "pagination": {
+  "has_more": false,
+  "next_cursor": null
+ },
+ "metadata": {}
+}

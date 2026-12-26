@@ -1,0 +1,38 @@
+{
+ "data": [
+  {
+   "date": "2026-03-01",
+   "source": {
+    "provider": "oura",
+    "device_name": "Oura"
+   },
+   "start_time": "2026-02-28T21:40:00Z",
+   "end_time": "2026-03-01T05:50:00Z",
+   "zone_offset": "+01:00",
+   "duration_minutes": 450,
+   "stages": {
+    "awake_minutes": 30,
+    "light_minutes": 240,
+    "deep_minutes": 90,
+    "rem_minutes": 120
+   },
+   "avg_hrv_rmssd_ms": 61.5,
+   "avg_hrv_sdnn_ms": 80.0,
+   "avg_respiratory_rate": 14.2,
+   "avg_spo2_percent": 96.0
+  },
+  {
+   "date": "2026-03-02",
+   "source": {
+    "provider": "strava",
+    "device_name": "Strava"
+   },
+   "duration_minutes": 400
+  }
+ ],
+ "pagination": {
+  "has_more": true,
+  "next_cursor": "next"
+ },
+ "metadata": {}
+}

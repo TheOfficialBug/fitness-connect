@@ -1,0 +1,4 @@
+{
+ "authorization_url": "https://brand.test/sign-in?state=abc",
+ "state": "abc"
+}

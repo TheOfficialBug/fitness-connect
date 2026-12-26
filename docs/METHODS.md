@@ -1,0 +1,242 @@
+# Switchback methods and sources
+
+The source of truth for every calculation. Change a formula and this file in the same pull request.
+
+## How to read this
+
+Every number Switchback shows comes from a formula on this page. Each formula carries a grade, so published evidence is never confused with our own choices.
+
+| Grade | Meaning |
+| --- | --- |
+| Strong | Large pooled studies agree on the size of the effect |
+| Moderate | Peer-reviewed support, with known limits |
+| Convention | Widely used in training practice, with weaker proof of the exact constants |
+| Ours | A judgement we made. It can be challenged and changed |
+
+The results are estimates for motivation and training. They don’t diagnose anything, and the studies describe groups, not one person’s future.
+
+The app (JavaScript) and the server (Rust) compute the shared formulas separately. An automatic test compares them on 24 made-up athletes and fails if they differ by more than one millionth.
+
+## Data and units
+
+Each day holds up to one value per signal. Values outside the accepted range are refused, so a sensor fault can’t skew a baseline.
+
+| Signal | Unit | Accepted | Smallest spread that counts |
+| --- | --- | --- | --- |
+| HRV, overnight | ms | 1 to 400 | 3 |
+| Resting heart rate | bpm | 20 to 220 | 1.5 |
+| Sleep | hours | 0 to 24 | 0.4 |
+| Blood oxygen, overnight average | % | 50 to 100 | 1 |
+| Breathing rate, asleep | breaths a minute | 3 to 60 | 0.5 |
+| VO₂ max | ml/kg/min | 5 to 100 | 0.8 |
+| Stress | device score | 0 to 100 | 4 |
+| Steps | a day | 0 to 200,000 | 1,200 |
+
+The smallest spread is ours. It stops a very steady person being flagged for noise.
+
+**Devices are never mixed.** Apple reports HRV as SDNN, while many wearables report RMSSD, and the two can’t be compared. Each day records its source, and a baseline uses only days from the same source. Changing device therefore starts a new 14-day learning period.
+
+## Training load, fitness and freshness
+
+One hour at your threshold equals a load of 100. *Grade: Convention.*
+
+```math
+\text{load} = \text{hours} \times I^{2} \times 100
+```
+
+*I* is intensity relative to your own threshold. The first available source wins:
+
+1. A load you typed in
+2. Planned steps, using the fourth-power average of their targets
+3. Rides: weighted power ÷ threshold power
+4. Runs and swims: threshold pace ÷ actual pace
+5. Heart rate: (average − resting) ÷ (threshold − resting)
+6. Effort from 1 to 10: 0.45 + 0.06 × effort (ours)
+
+Intensity is capped at 1.6. Run pace isn’t adjusted for hills, so hilly runs read low.
+
+Fitness and fatigue are running averages of daily load, following the fitness and fatigue model of [Banister and colleagues](https://arxiv.org/pdf/2503.14841).
+
+```math
+\begin{aligned}
+F_t &= F_{t-1} + (\text{load}_t - F_{t-1})\,(1 - e^{-1/42}) \\
+A_t &= A_{t-1} + (\text{load}_t - A_{t-1})\,(1 - e^{-1/7}) \\
+\text{freshness}_t &= F_{t-1} - A_{t-1}
+\end{aligned}
+```
+
+The 42 and 7 day constants are convention. Reviews find the original model [fits past data better than it predicts the future](https://pmc.ncbi.nlm.nih.gov/articles/pmid/16608765), so read these as trends in load and not as a measure of physical fitness.
+
+**Load jumps.** The app flags a week more than 1.5 times your usual recent week. It makes no claim about injury, because the workload ratio often used for that [has been strongly criticised](https://opus.lib.uts.edu.au/citation/handle/10453/141898) and its authors advise against using it to prevent injury.
+
+## Power, drift and race estimates
+
+**Weighted power.** Smooth power over 30 seconds, average its fourth power, then take the fourth root. *Grade: Convention.*
+
+**Critical power and W′.** Critical power is the highest effort you can hold without steadily fading. W′ is the fixed amount of work you can do above it. Both come from a straight line through your best 3 to 20 minute efforts of the last six weeks. *Grade: Moderate.*
+
+```math
+\text{work}(t) = CP \cdot t + W'
+```
+
+It needs at least three efforts, and reads low if none were all-out.
+
+**W′ balance** drains above critical power and refills below it, using the updated [2015 form of Skiba’s model](https://arxiv.org/pdf/2108.04510). *Grade: Moderate.*
+
+```math
+W'_{t} = \begin{cases} W'_{t-1} - (P_t - CP) & P_t > CP \\ W'_{t-1} + (CP - P_t)\,\dfrac{W' - W'_{t-1}}{W'} & P_t \le CP \end{cases}
+```
+
+A 2025 study found that current recovery equations [failed to predict exhaustion](https://link.springer.com/10.1007/s00421-025-05912-0) in interval tests. Treat a low balance as “hard”, not as a precise limit.
+
+**Heart rate drift** compares output per heartbeat in the first and second halves, after the warm-up. *Grade: Moderate.* Among more than 80,000 marathon runners, [less drift went with better performance](https://pmc.ncbi.nlm.nih.gov/articles/9388405). The 5% line used in the app is convention.
+
+**Race estimates** use Riegel’s formula. *Grade: Moderate up to a half marathon.*
+
+```math
+T_2 = T_1 \left( \frac{D_2}{D_1} \right)^{1.06}
+```
+
+In recreational runners it was well calibrated up to a half marathon, but gave marathon times [at least 10 minutes too fast for half of them](https://link.springer.com/article/10.1186/s13102-016-0052-y). The app therefore shows a marathon as “this time or slower”.
+
+## Baselines, readiness and alerts
+
+You are only ever compared with yourself. Your normal is the median of the 42 days before, once there are 14 of them.
+
+```math
+\text{spread} = \max\left(1.4826 \times \text{MAD},\ \text{smallest spread}\right) \qquad z = \frac{\text{today} - \text{median}}{\text{spread}}
+```
+
+MAD is the median distance from the median, which one odd night barely moves. A reading is off your normal beyond 1.5 spreads. *Grade: Moderate for comparing with your own baseline, ours for the exact limits.*
+
+**Readiness** starts at 70, your normal. *Grade: Ours, built on moderate evidence.*
+
+```math
+\text{readiness} = 70 + 13 \times \frac{\sum w_i z_i}{\sum w_i}
+```
+
+| Signal | Weight | Better when |
+| --- | --- | --- |
+| HRV | 40% | Higher |
+| Resting heart rate | 30% | Lower |
+| Sleep | 20% | Higher |
+| Breathing rate | 10% | Lower |
+
+Each *z* is limited to 3 either way, and two signals are needed. Below 45 means ease off, 45 to 61 steady, 62 and above push. A [meta-analysis of HRV-guided training](https://pubmed.ncbi.nlm.nih.gov/34489178/) supports adjusting sessions to the body’s signals. No study has tested these exact weights.
+
+**Alerts**
+
+| Alert | Rule | Support |
+| --- | --- | --- |
+| Several signals moved together | Two or more of HRV, resting heart rate, breathing and oxygen worse by over 1.5 spreads | Illness shifts these from personal baselines ([Mishra 2020](https://www.nature.com/articles/s41551-020-00640-6), [TemPredict 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8891385)) |
+| HRV low for days | Four of the last five nights more than one spread low | Several nights are steadier than one |
+| Low overnight oxygen | Two nights in seven averaging under 90% | Ours, and cautious. Wrist sensors aren’t medical devices |
+| Resting heart rate over 100 | Newest reading | Ours. Points to a clinician |
+| Short on sleep | Seven-day average under 6 hours | Sleep evidence below |
+| VO₂ max slipped | Down more than 2 over about a month | Ours |
+
+In the TemPredict study the detector was 82% sensitive but only 63% specific, so false alarms are normal. An alert says what changed and lists common causes. It never names an illness.
+
+## Sleep regularity
+
+Regularity is the chance of being in the same state, asleep or awake, at the same clock time on two days in a row. *Grade: Strong for the idea, moderate for our version.*
+
+```math
+SRI = 200 \left( \frac{\text{matching 5-minute slots}}{\text{all slots compared}} - 0.5 \right)
+```
+
+Identical days score 100 and random ones score 0. It needs six pairs of nights.
+
+The published index uses wrist movement and sees waking in the night. Ours has only bedtime and wake time, so **it reads a little higher than the research version**, which makes body age slightly kinder on this input.
+
+## Body age
+
+Body age turns each habit’s published link with death risk into years, then adds them to your real age. *Grade: Moderate inputs, combined in our own way.*
+
+Adult death risk doubles [about every eight years](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4180452/), so a hazard ratio (HR) converts directly:
+
+```math
+\text{body age} = \text{age} + \sum_i 8 \log_2(HR_i) \times k_i
+```
+
+| Input | Compared with | Risk used | k | Source |
+| --- | --- | --- | --- | --- |
+| VO₂ max | Middle of your age and sex | HR 0.89 per 3.5 ml/kg/min, up to 5 steps | 1 | [Lang 2024](https://pubmed.ncbi.nlm.nih.gov/38599681/), [Kaminsky 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4919021) |
+| Resting heart rate | 60 bpm | 1.09 per 10 bpm | 0.6 | [Zhang 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) |
+| Sleep hours | 7 to 8 hours | 1.06 per hour under 7, 1.13 per hour over 8 | 0.8 | [Yin 2017](https://pubmed.ncbi.nlm.nih.gov/28889101/) |
+| Sleep regularity | 80.9 | 1, 0.80, 0.75, 0.72, 0.70 by fifth of the population | 0.8 | [Windred 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501) |
+| Daily steps | 7,000 | 1 at 2,000, 0.64 at 4,000, 0.53 at 7,000 and above | 0.5 | [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) |
+| Active minutes a week | 225, hard minutes count double | 1 at 0, 0.80 at 75, 0.69 at 225, 0.63 at 375, 0.61 at 600 | 0.6 | [Arem 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435) |
+| Strength a week | 40 minutes | 17% lower risk at 40 minutes, none beyond | 0.6 | [Momma 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691) |
+
+Values between points follow a straight line. The total is limited to 15 years either way.
+
+**What is our judgement**
+
+- **k.** Fitness, steps, heart rate and activity overlap. Counting each in full would count the same benefit several times, so we scale them down. No study gives these values.
+- **Sleep from 7 to 8 hours is neutral.** The source finds the lowest risk near 7.
+- **Nothing extra above 7,000 steps.** We only use figures we could confirm.
+- **Quintile middles.** The regularity study reports groups, and we place each result at the middle of its group.
+
+**Worked example, age 40**
+
+| Input | Value | Years |
+| --- | --- | --- |
+| VO₂ max | 3.5 above the middle | −1.3 |
+| Resting heart rate | 50 bpm | −0.6 |
+| Sleep | 6 hours | +0.5 |
+| Regularity | 75.1 | +0.6 |
+| Steps | 4,000 | +1.1 |
+| Active minutes | 75 | +1.0 |
+| Strength | None | +1.3 |
+| **Body age** |  | **42.6** |
+
+**Limits**
+
+- It needs 21 days of resting heart rate and four inputs, and is for adults only.
+- It averages 180 days. The heading compares your last 30 days with that average.
+- The strength evidence is rated very low certainty by its own authors.
+- The regularity study followed mostly older, white UK adults.
+- A watch estimates VO₂ max, and that estimate is the largest single input.
+- It isn’t WHOOP Age or Garmin fitness age, and it won’t match them.
+
+## Devices
+
+Switchback connects to one device hub, and the hub connects to the brands. The hub is [Open Wearables](https://github.com/the-momentum/open-wearables), an MIT-licensed project you run yourself.
+
+| Route | Brands | What it needs |
+| --- | --- | --- |
+| Sign in by link | Garmin, WHOOP, Oura, Polar, Suunto, Withings, Ultrahuman, Fitbit through Google Health | Whoever runs the server registers an app with each brand |
+| Phone app | Apple Health, Samsung Health, Health Connect | The hub’s phone app |
+| Files | Any watch that exports FIT, TCX or GPX | Nothing. Read inside the web app |
+| By hand or by assistant | Anything | Nothing. Values are typed or sent through the MCP tools |
+
+- **Garmin** needs business approval before other people can connect. A [personal key](https://developer.garmin.com/gc-developer-program/overview) covers only its owner.
+- **Google Health**, which [replaced the Fitbit API](https://developers.google.com/health/about), requires a privacy and security review.
+- **Strava is left out on purpose.** Its terms [don’t allow API data to be used with AI](https://dcrainmaker.com/2024/11/stravas-changes-to-kill-off-apps.html). Strava offers its own MCP server for personal use.
+
+The hub receives no name or email from Switchback, only a random account number. When two brands report the same workout, the first is kept if they overlap by more than half.
+
+## References
+
+“Read” means the figures were checked on the article’s own page. “Abstract” means they were checked against its abstract or a search extract. “Not checked” means the method is standard practice and its original source still needs confirming.
+
+| Source | Used for | Checked |
+| --- | --- | --- |
+| [Kaminsky 2015, Mayo Clinic Proceedings](https://pmc.ncbi.nlm.nih.gov/articles/PMC4919021) | VO₂ max by age and sex | Read |
+| [Windred 2024, SLEEP](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501) | Sleep regularity | Read |
+| [Momma 2022, British Journal of Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691) | Strength | Read |
+| [Lang 2024, British Journal of Sports Medicine](https://pubmed.ncbi.nlm.nih.gov/38599681/) | VO₂ max and risk | Abstract |
+| [Zhang 2016, CMAJ](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) | Resting heart rate | Abstract |
+| [Yin 2017, Journal of the American Heart Association](https://pubmed.ncbi.nlm.nih.gov/28889101/) | Sleep hours | Abstract |
+| [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) | Steps | Reports of the study only |
+| [Arem 2015, JAMA Internal Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435) | Active minutes | Abstract |
+| [Gompertz law applied to life expectancy](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4180452/) | Eight-year doubling | Abstract |
+| [Mishra 2020, Nature Biomedical Engineering](https://www.nature.com/articles/s41551-020-00640-6) | Alerts | Abstract |
+| [TemPredict 2022, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC8891385) | Alerts | Abstract |
+| [HRV-guided training meta-analysis](https://pubmed.ncbi.nlm.nih.gov/34489178/) | Readiness | Abstract |
+| [Impellizzeri 2020](https://opus.lib.uts.edu.au/citation/handle/10453/141898) | Workload ratio limits | Abstract |
+| [Vickers and Vertosick 2016](https://link.springer.com/article/10.1186/s13102-016-0052-y) | Race estimate limits | Abstract |
+| [Smyth 2022, Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/9388405) | Heart rate drift | Abstract |
+| [Skiba 2012](https://pubmed.ncbi.nlm.nih.gov/22382171/) and its [2015 update](https://arxiv.org/pdf/2108.04510) | W′ balance | Abstract |
+| Load formula, 30-second smoothing, 42 and 7 day constants | Training load | Not checked |

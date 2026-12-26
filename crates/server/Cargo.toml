@@ -1,0 +1,36 @@
+[package]
+name = "switchback-server"
+description = "Switchback as a remote MCP server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+chrono.workspace = true
+chrono-tz.workspace = true
+governor = "0.10"
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+reqwest = { version = "0.13", features = ["json"] }
+rmcp = { version = "3.17", features = ["server", "macros", "transport-streamable-http-server", "schemars"] }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+switchback-devices.workspace = true
+switchback-domain.workspace = true
+switchback-storage.workspace = true
+tokio.workspace = true
+tower-http = { version = "0.7", features = ["timeout", "trace"] }
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+p256 = { version = "0.14.0", features = ["pkcs8", "pem"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto", "use_pem"] }
+
+[lints]
+workspace = true

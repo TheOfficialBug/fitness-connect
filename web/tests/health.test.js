@@ -1,0 +1,13 @@
+require('../engine.js');require('../health.js');const {E,H}=globalThis,A=require('assert'),near=(a,b,t,m)=>A(Math.abs(a-b)<=t,m+': '+a+' vs '+b);
+const T='2026-12-26',mk=(o={},n=200)=>{const d={};for(let i=0;i<n;i++){const k=E.addDays(T,-i);d[k]={hrv:60+i%4,rhr:60+i%2,sleep:7.5,steps:7000,spo2:96,resp:14,vo2:H.expected(41.4,'m'),mod:75/7*3,vig:0,bed:E.addDays(k,-1)+'T23:00',wake:k+'T07:00',...(typeof o==='function'?o(i):o)}}return d};
+// doubling risk = 8 years
+near(H.yearsFor('rhr',70,{}),Math.log2(1.09)*8*.6,1e-9,'rhr');near(H.yearsFor('steps',2000,{}),-Math.log2(.53)*8*.5,1e-9,'steps');A.equal(H.yearsFor('sleep',7.5,{}),0);near(H.yearsFor('vo2',41.3,{expected:37.8}),Math.log2(.89)*8,1e-9,'1 MET');
+near(H.regularity(mk(),E.addDays(T,-29),T).v,100,1e-9,'regular');const alt=mk(i=>i%2?{}:{bed:E.addDays(T,-i)+'T01:00',wake:E.addDays(T,-i)+'T09:00'});near(H.regularity(alt,E.addDays(T,-29),T).v,200*(1-4/24-.5),.01,'2h shift');
+const P={birthYear:1985,sex:'m'},ses=[];for(let i=0;i<180;i+=7)ses.push({date:E.addDays(T,-i),kind:'done',sport:'strength',min:40});
+const b=H.bodyAge(mk(),ses,P,T);console.log('typical adult',b.age.toFixed(1),'real',b.real.toFixed(1),b.factors.map(f=>f.k+' '+f.years.toFixed(2)).join(', '));A(Math.abs(b.factors.find(f=>f.k==='vo2').years)<.05);
+A.equal(H.bodyAge(mk(),ses,{},T).need,'birth');A.equal(H.bodyAge(mk(),ses,{birthYear:2012},T).need,'adult');A.equal(H.bodyAge(mk({},10),ses,P,T).need,'data');
+const bad=H.bodyAge(mk({rhr:85,sleep:5,steps:2500,vo2:25,mod:0}),[],P,T);console.log('unhealthy',bad.age.toFixed(1));A(bad.diff>5&&bad.diff<=15);
+const L=s=>s.load||0,al=d=>H.alerts(d,[],P,T,L).map(x=>x.title);A.deepEqual(al(mk()),[]);
+A.deepEqual(al(mk(i=>i?{}:{hrv:35,rhr:75,resp:18})),['Several signals moved together']);A(al(mk(i=>i<3?{spo2:88}:{})).includes('Low overnight oxygen on several nights'));A(al(mk(i=>i<5?{hrv:50}:{})).includes('HRV has been low for days'));A(al(mk({sleep:5.2})).includes('Short on sleep this week'));
+const st=mk();for(let i=0;i<4;i++)delete st[E.addDays(T,-i)];A.deepEqual(al(st),['No fresh health data']);A.deepEqual(al({}),[]);A.equal(H.reading(mk({},5),'hrv',T).state,'learning');
+console.log('health pass');

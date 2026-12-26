@@ -1,0 +1,28 @@
+{
+ "data": [
+  {
+   "date": "2026-03-01",
+   "source": {
+    "provider": "oura",
+    "device_name": "Oura"
+   },
+   "resting_heart_rate_bpm": 49,
+   "avg_hrv_rmssd_ms": 61.5
+  },
+  {
+   "date": "2026-03-05",
+   "source": {
+    "provider": "whoop",
+    "device_name": "Whoop"
+   },
+   "resting_heart_rate_bpm": 52,
+   "avg_hrv_rmssd_ms": 70.0,
+   "avg_spo2_percent": 97.0
+  }
+ ],
+ "pagination": {
+  "has_more": false,
+  "next_cursor": null
+ },
+ "metadata": {}
+}

@@ -1,0 +1,42 @@
+[
+ {
+  "provider": "garmin",
+  "name": "Garmin",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "credentials_configured": true,
+  "icon_url": "/x.svg"
+ },
+ {
+  "provider": "oura",
+  "name": "Oura",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "credentials_configured": true,
+  "icon_url": "/x.svg"
+ },
+ {
+  "provider": "strava",
+  "name": "Strava",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "credentials_configured": true,
+  "icon_url": "/x.svg"
+ },
+ {
+  "provider": "polar",
+  "name": "Polar",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "credentials_configured": false,
+  "icon_url": "/x.svg"
+ },
+ {
+  "provider": "apple",
+  "name": "Apple Health",
+  "has_cloud_api": false,
+  "is_enabled": true,
+  "credentials_configured": true,
+  "icon_url": "/x.svg"
+ }
+]

@@ -1,0 +1,27 @@
+{
+ "data": [
+  {
+   "date": "2026-03-03",
+   "source": {
+    "provider": "apple",
+    "device_name": "Apple"
+   },
+   "duration_minutes": 420,
+   "avg_hrv_sdnn_ms": 48.0
+  },
+  {
+   "date": "2026-03-04",
+   "source": {
+    "provider": "garmin",
+    "device_name": "Garmin"
+   },
+   "duration_minutes": 430,
+   "avg_spo2_percent": 3.0
+  }
+ ],
+ "pagination": {
+  "has_more": false,
+  "next_cursor": null
+ },
+ "metadata": {}
+}
