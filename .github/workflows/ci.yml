@@ -40,5 +40,5 @@ jobs:
           curl -sS --fail-with-body http://127.0.0.1:8080/mcp \
             -H "Authorization: Bearer ci-only-token-that-is-long-enough-to-use" \
             -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
-            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tee out.txt | head -c 300
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' -o out.txt
           grep -q get_body_age out.txt || { docker logs s; exit 1; }
