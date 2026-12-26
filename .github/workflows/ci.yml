@@ -28,3 +28,17 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t switchback .
+      - name: The image starts and answers
+        run: |
+          docker run -d --name s --network host -e LOCAL_TOKEN=ci-only-token-that-is-long-enough-to-use switchback
+          sleep 3
+          curl -sS --fail-with-body http://127.0.0.1:8080/mcp \
+            -H "Authorization: Bearer ci-only-token-that-is-long-enough-to-use" \
+            -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tee out.txt | head -c 300
+          grep -q get_body_age out.txt || { docker logs s; exit 1; }
