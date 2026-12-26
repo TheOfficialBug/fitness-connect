@@ -35,8 +35,8 @@ jobs:
       - run: docker build -t switchback .
       - name: The image starts and answers
         run: |
-          docker run -d --name s --network host -e LOCAL_TOKEN=ci-only-token-that-is-long-enough-to-use switchback
-          sleep 3
+          docker run -d --name s --network host -e BIND=127.0.0.1:8080 -e LOCAL_TOKEN=ci-only-token-that-is-long-enough-to-use switchback
+          sleep 3; docker logs s
           curl -sS --fail-with-body http://127.0.0.1:8080/mcp \
             -H "Authorization: Bearer ci-only-token-that-is-long-enough-to-use" \
             -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
