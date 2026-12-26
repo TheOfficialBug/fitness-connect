@@ -18,6 +18,7 @@ formula is published in [docs/METHODS.md](docs/METHODS.md), with its source and 
 | `crates/server` | The MCP server: sign-in, limits and 17 tools |
 | `web` | The interactive app. Plain JavaScript, no build step |
 | `tools/garmin_bridge.py` | Syncs your own Garmin to the web app with Garmin's personal key |
+| `design` | The design system: colors, type, components and rules |
 | `docs/METHODS.md` | Formulas, evidence and limits |
 
 ## Try it in two minutes
@@ -71,4 +72,4 @@ Switchback is for education and fitness. It isn't a medical device and doesn't d
 
 ## License
 
-[MIT](LICENSE). Brand names belong to their owners, and none of them endorse this project.
+[MIT](LICENSE), except the Lexend typeface, which has [its own open license](design/fonts/OFL.txt). Brand names belong to their owners, and none of them endorse this project.

@@ -1,0 +1,1 @@
+The Switchback mark, a trail that switches back three times. `mark-ice.svg` is `ice` at night (#6be0ff) for dark grounds. `mark-ink.svg` is #12151a for light grounds. Keep clear space equal to half its height.

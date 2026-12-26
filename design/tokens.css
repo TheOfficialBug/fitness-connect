@@ -1,0 +1,12 @@
+/* Switchback — generated from tokens.json */
+:root, [data-theme="dark"] { --ground: #0e0f11; --surface: #191b1e; --raised: #2b2e33; --ink: #ffffff; --ink-soft: #a9aeb6; --line: #292c31; --edge: #747a84; --ice: #6be0ff; --on-ice: #0b1418; --rose: #ff6f96; --on-rose: #1c0710; --silver: #c3cad8; --ride: #5fa8ff; --run: #ffb26b; --swim: #4fd6c1; --strength: #c39bff; --glow-ice: 0 0 34px #6be0ff59; }
+[data-theme="light"] { --ground: #eef0f3; --surface: #ffffff; --raised: #e0e4e9; --ink: #12151a; --ink-soft: #525963; --line: #d5dae0; --edge: #767d88; --ice: #006a87; --on-ice: #ffffff; --rose: #bd1f54; --on-rose: #ffffff; --silver: #5b6679; --ride: #1f63b8; --run: #a3560a; --swim: #0b7466; --strength: #7443c4; --glow-ice: 0 0 0 #00000000; }
+:root { --step-1: 4px; --step-2: 8px; --step-3: 14px; --step-4: 22px; --step-5: 36px; --step-6: 56px; --blaze-tight: 6px; --blaze: 28px; --control: 22px; --field: 12px; --font-sans: Lexend, system-ui, sans-serif; }
+.number-hero { font-family: var(--font-sans); font-size: 96px; line-height: 1; font-weight: 700; letter-spacing: -0.05em; }
+.number { font-family: var(--font-sans); font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
+.title { font-family: var(--font-sans); font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+.talk { font-family: var(--font-sans); font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+.heading { font-family: var(--font-sans); font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 500; letter-spacing: 0; }
+@font-face { font-family: "Lexend"; src: url("fonts/Lexend.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }

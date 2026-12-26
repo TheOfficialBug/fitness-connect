@@ -12,15 +12,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 /* Graphite: one dark palette in both themes. ice = ready and good, rose = load and warnings, silver = sleep and normal */
-:root{color-scheme:dark;--bg:#0e0f11;--panel:#191b1e;--soft:#2b2e33;--ink:#fff;--dim:#a4a9b1;--line:#292c31;--on:#0b1418;--ready:#6be0ff;--load:#ff5f8a;--sleep:#c3cad8;--red:#ff5f8a;--ride:#5fa8ff;--run:#ffb26b;--swim:#4fd6c1;--strength:#c39bff;--other:#8f959e}
+:root{color-scheme:dark;--bg:#0e0f11;--panel:#191b1e;--soft:#2b2e33;--ink:#fff;--dim:#a9aeb6;--line:#292c31;--edge:#747a84;--on:#0b1418;--ready:#6be0ff;--load:#ff6f96;--sleep:#c3cad8;--red:#ff6f96;--ride:#5fa8ff;--run:#ffb26b;--swim:#4fd6c1;--strength:#c39bff;--other:#8f959e}
+a{color:var(--ready);text-underline-offset:3px}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:Lexend,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.02em}h2{font-size:24px;letter-spacing:-.01em}h3{font-size:18px}p{margin:0;max-width:68ch}
 .wrap{max-width:1240px;margin:auto;padding-inline:16px}.dim{color:var(--dim)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.push{margin-inline-start:auto}
-button,.btn{font:600 16px Lexend,sans-serif;min-height:44px;padding:8px 16px;border:1.5px solid var(--dim);background:transparent;color:inherit;border-radius:22px;cursor:pointer}
+button,.btn{font:600 16px Lexend,sans-serif;min-height:44px;padding:8px 16px;border:1.5px solid var(--edge);background:transparent;color:inherit;border-radius:22px;cursor:pointer}
 button.main{background:var(--ready);border-color:var(--ready);color:var(--on)}button.link{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--ride);outline-offset:2px}
-input,select,textarea{font:16px Lexend,sans-serif;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--dim);border-radius:10px;background:var(--panel);color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input,select,textarea{font:16px Lexend,sans-serif;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);color:var(--ink)}
 label{display:grid;gap:4px;font-weight:500;font-size:15px}label.tick{display:flex;align-items:center;gap:6px;min-height:44px}label.tick input{width:20px;min-height:20px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 section{padding-block:30px}section+section{border-top:1px solid var(--line)}.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:40px}.stackv{display:grid;gap:14px;align-content:start}
