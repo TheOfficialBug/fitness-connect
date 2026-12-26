@@ -8,7 +8,8 @@ use switchback_domain::{DayRecord, Kind, Session, Sport};
 use url::Url;
 use uuid::Uuid;
 
-/// Strava's API terms don't allow its data to be used with AI, so it is never offered or imported.
+/// Strava bars its API data from AI models and similar apps, and no longer supports go-between platforms
+/// such as a device hub, so it is never offered or imported.
 const EXCLUDED: [&str; 1] = ["strava"];
 const PAGE: usize = 100;
 /// Stops a faulty cursor from looping forever.

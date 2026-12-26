@@ -32,12 +32,12 @@ const NORM = { m: [48, 42.4, 37.8, 32.6, 28.2, 24.4], f: [37.6, 30.2, 26.7, 23.4
 const lerp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return b[1] + (a[1] - b[1]) * (b[0] - x) / (b[0] - a[0]); } return pts[pts.length - 1][1]; };
 const expected = (age, sex) => { const f = s => lerp(age, NORM[s].map((v, i) => [25 + i * 10, v])); return sex === 'm' || sex === 'f' ? f(sex) : (f('m') + f('f')) / 2; };
 const L = Math.log, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), YEARS = 8 / Math.LN2;
-const stepRisk = s => lerp(s, [[2000, 0], [4000, L(.64)], [7000, L(.53)]]), activeRisk = m => lerp(m, [[0, 0], [75, L(.8)], [225, L(.69)], [375, L(.63)], [600, L(.61)]]);
+const stepRisk = s => lerp(s, [[2000, 0], [4000, L(.64)], [7000, L(.53)], [10000, L(.52)]]), activeRisk = m => lerp(m, [[0, 0], [75, L(.8)], [225, L(.69)], [375, L(.63)], [600, L(.61)]]);
 // fully adjusted hazard ratios by quintile (Windred 2024), placed at each quintile's middle
 const regularRisk = v => lerp(v, [[65, 0], [75.1, L(.8)], [80.9, L(.75)], [85.2, L(.72)], [90, L(.7)]]);
 const FACTORS = {
   vo2: { name: 'VO₂ max', unit: '', keep: 1, lim: [15, 80, .5], why: 'compared with the middle of your age group', risk: (v, a) => -L(1 / .89) * clamp((v - a.expected) / 3.5, -5, 5) },
-  rhr: { name: 'Resting heart rate', unit: 'bpm', keep: .6, lim: [38, 100, 1], why: 'compared with 60 bpm', risk: v => L(1.09) * (clamp(v, 40, 100) - 60) / 10 },
+  rhr: { name: 'Resting heart rate', unit: 'bpm', keep: .6, lim: [38, 100, 1], why: 'compared with 60 bpm', risk: v => L(1.09) * (clamp(v, 45, 100) - 60) / 10 },
   sleep: { name: 'Hours asleep', unit: 'h', keep: .8, lim: [4, 10, .1], why: 'compared with 7 to 8 hours', risk: v => v < 7 ? L(1.06) * (7 - v) : v > 8 ? L(1.13) * (v - 8) : 0 },
   regular: { name: 'Sleep timing', unit: '/100', keep: .8, lim: [40, 100, 1], why: 'compared with a regularity of 81', risk: v => regularRisk(v) - regularRisk(80.9) },
   steps: { name: 'Daily steps', unit: '', keep: .5, lim: [1000, 16000, 250], why: 'compared with 7,000 a day', risk: v => stepRisk(v) - stepRisk(7000) },

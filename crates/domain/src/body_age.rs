@@ -2,7 +2,7 @@
 //!
 //! Published mortality hazard ratios become years using the rule that adult death risk doubles about
 //! every eight years: `years = 8 × log2(HR)`. Inputs overlap, so each is scaled by `keep`, which is
-//! our judgement and not a published number. Sources are listed in the README.
+//! our judgement and not a published number. Sources are listed in `docs/METHODS.md`.
 
 use crate::baseline::{Signal, values};
 use crate::mean;
@@ -82,7 +82,7 @@ fn expected_vo2(age: f64, sex: Option<Sex>) -> f64 {
 }
 
 fn step_risk(steps: f64) -> f64 {
-    interpolate(steps, &[(2000.0, 0.0), (4000.0, 0.64_f64.ln()), (7000.0, 0.53_f64.ln())])
+    interpolate(steps, &[(2000.0, 0.0), (4000.0, 0.64_f64.ln()), (7000.0, 0.53_f64.ln()), (10000.0, 0.52_f64.ln())])
 }
 
 /// Fully adjusted hazard ratios by quintile, placed at each quintile's middle.
@@ -104,7 +104,7 @@ fn active_risk(minutes: f64) -> f64 {
 fn risk(factor: Factor, v: f64, expected_vo2: f64) -> (f64, f64) {
     match factor {
         Factor::Vo2Max => (0.89_f64.ln() * ((v - expected_vo2) / 3.5).clamp(-5.0, 5.0), 1.0),
-        Factor::RestingHr => (1.09_f64.ln() * (v.clamp(40.0, 100.0) - 60.0) / 10.0, 0.6),
+        Factor::RestingHr => (1.09_f64.ln() * (v.clamp(45.0, 100.0) - 60.0) / 10.0, 0.6),
         Factor::SleepHours if v < 7.0 => (1.06_f64.ln() * (7.0 - v), 0.8),
         Factor::SleepHours => (1.13_f64.ln() * (v - 8.0).max(0.0), 0.8),
         Factor::SleepRegularity => (regularity_risk(v) - regularity_risk(80.9), 0.8),

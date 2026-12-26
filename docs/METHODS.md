@@ -44,6 +44,8 @@ One hour at your threshold equals a load of 100. *Grade: Convention.*
 \text{load} = \text{hours} \times I^{2} \times 100
 ```
 
+This is the usual training stress score written more simply, first set out by Andrew Coggan. A [2025 review](https://arxiv.org/pdf/2503.14841) notes that it remains largely untested against measurements of the body, so compare it only with your own past.
+
 *I* is intensity relative to your own threshold. The first available source wins:
 
 1. A load you typed in
@@ -65,13 +67,13 @@ A_t &= A_{t-1} + (\text{load}_t - A_{t-1})\,(1 - e^{-1/7}) \\
 \end{aligned}
 ```
 
-The 42 and 7 day constants are convention. Reviews find the original model [fits past data better than it predicts the future](https://pmc.ncbi.nlm.nih.gov/articles/pmid/16608765), so read these as trends in load and not as a measure of physical fitness.
+The 42 and 7 day constants are convention. Coggan chose them as [nominal values from the research](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/). Studies that fitted them to real athletes found [35 to 51 days for fitness and 8 to 13 for fatigue](https://arxiv.org/pdf/2503.14841), so 7 days sits just below that range and may show you as fresh a little early. Reviews find the original model [fits past data better than it predicts the future](https://pmc.ncbi.nlm.nih.gov/articles/pmid/16608765), so read these as trends in load and not as a measure of physical fitness.
 
 **Load jumps.** The app flags a week more than 1.5 times your usual recent week. It makes no claim about injury, because the workload ratio often used for that [has been strongly criticised](https://opus.lib.uts.edu.au/citation/handle/10453/141898) and its authors advise against using it to prevent injury.
 
 ## Power, drift and race estimates
 
-**Weighted power.** Smooth power over 30 seconds, average its fourth power, then take the fourth root. *Grade: Convention.*
+**Weighted power.** Smooth power over 30 seconds, average its fourth power, then take the fourth root. *Grade: Convention.* The 30 seconds allows for the body’s [delayed response to a change in power](https://arxiv.org/pdf/2503.14841). The fourth power makes hard efforts count for more, because strain rises faster than power.
 
 **Critical power and W′.** Critical power is the highest effort you can hold without steadily fading. W′ is the fixed amount of work you can do above it. Both come from a straight line through your best 3 to 20 minute efforts of the last six weeks. *Grade: Moderate.*
 
@@ -135,7 +137,7 @@ Each *z* is limited to 3 either way, and two signals are needed. Below 45 means 
 | Short on sleep | Seven-day average under 6 hours | Sleep evidence below |
 | VO₂ max slipped | Down more than 2 over about a month | Ours |
 
-In the TemPredict study the detector was 82% sensitive but only 63% specific, so false alarms are normal. An alert says what changed and lists common causes. It never names an illness.
+In the TemPredict study the detector was 82% sensitive but only 63% specific in the 73 people it was built on, so false alarms are normal. It also used skin temperature, which our alerts don’t. An alert says what changed and lists common causes. It never names an illness.
 
 ## Sleep regularity
 
@@ -162,10 +164,10 @@ Adult death risk doubles [about every eight years](https://www.ncbi.nlm.nih.gov/
 | Input | Compared with | Risk used | k | Source |
 | --- | --- | --- | --- | --- |
 | VO₂ max | Middle of your age and sex | HR 0.89 per 3.5 ml/kg/min, up to 5 steps | 1 | [Lang 2024](https://pubmed.ncbi.nlm.nih.gov/38599681/), [Kaminsky 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4919021) |
-| Resting heart rate | 60 bpm | 1.09 per 10 bpm | 0.6 | [Zhang 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) |
+| Resting heart rate | 60 bpm | 1.09 per 10 bpm, from 45 to 100 | 0.6 | [Zhang 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) |
 | Sleep hours | 7 to 8 hours | 1.06 per hour under 7, 1.13 per hour over 8 | 0.8 | [Yin 2017](https://pubmed.ncbi.nlm.nih.gov/28889101/) |
 | Sleep regularity | 80.9 | 1, 0.80, 0.75, 0.72, 0.70 by fifth of the population | 0.8 | [Windred 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501) |
-| Daily steps | 7,000 | 1 at 2,000, 0.64 at 4,000, 0.53 at 7,000 and above | 0.5 | [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) |
+| Daily steps | 7,000 | 1 at 2,000, 0.64 at 4,000, 0.53 at 7,000, 0.52 at 10,000 and above | 0.5 | [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) |
 | Active minutes a week | 225, hard minutes count double | 1 at 0, 0.80 at 75, 0.69 at 225, 0.63 at 375, 0.61 at 600 | 0.6 | [Arem 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435) |
 | Strength a week | 40 minutes | 17% lower risk at 40 minutes, none beyond | 0.6 | [Momma 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691) |
 
@@ -175,7 +177,8 @@ Values between points follow a straight line. The total is limited to 15 years e
 
 - **k.** Fitness, steps, heart rate and activity overlap. Counting each in full would count the same benefit several times, so we scale them down. No study gives these values.
 - **Sleep from 7 to 8 hours is neutral.** The source finds the lowest risk near 7.
-- **Nothing extra above 7,000 steps.** We only use figures we could confirm.
+- **Almost nothing extra above 7,000 steps.** The source finds 7,000 and 10,000 nearly identical for this outcome.
+- **Resting heart rate below 45 counts as 45.** That is the lowest value the source studied.
 - **Quintile middles.** The regularity study reports groups, and we place each result at the middle of its group.
 
 **Worked example, age 40**
@@ -198,6 +201,7 @@ Values between points follow a straight line. The total is limited to 15 years e
 - The strength evidence is rated very low certainty by its own authors.
 - The regularity study followed mostly older, white UK adults.
 - A watch estimates VO₂ max, and that estimate is the largest single input.
+- Nobody has tested this combined score against real outcomes. [CosinorAge](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246), an openly published measure, has been: each extra year went with 8 to 12% higher death risk. It needs minute-by-minute movement, which we don’t collect yet.
 - It isn’t WHOOP Age or Garmin fitness age, and it won’t match them.
 
 ## Devices
@@ -213,13 +217,13 @@ Switchback connects to one device hub, and the hub connects to the brands. The h
 
 - **Garmin** needs business approval before other people can connect. A [personal key](https://developer.garmin.com/gc-developer-program/overview) covers only its owner.
 - **Google Health**, which [replaced the Fitbit API](https://developers.google.com/health/about), requires a privacy and security review.
-- **Strava is left out on purpose.** Its terms [don’t allow API data to be used with AI](https://dcrainmaker.com/2024/11/stravas-changes-to-kill-off-apps.html). Strava offers its own MCP server for personal use.
+- **Strava is left out on purpose.** It [bars its API data from AI models and similar apps](https://communityhub.strava.com/developers-api-7/api-agreement-update-how-data-appears-on-3rd-party-apps-7636). Since June 2026 it also [no longer supports go-between platforms](https://www.techrepublic.com/de/article/news-strava-api-scraping-crackdown/), which a device hub may count as. Whether a single AI question is allowed has no public answer. Strava offers its own MCP server for personal use.
 
 The hub receives no name or email from Switchback, only a random account number. When two brands report the same workout, the first is kept if they overlap by more than half.
 
 ## References
 
-“Read” means the figures were checked on the article’s own page. “Abstract” means they were checked against its abstract or a search extract. “Not checked” means the method is standard practice and its original source still needs confirming.
+“Read” means the figures were checked on the article’s own page. “Abstract” means they were checked against its abstract or a search extract.
 
 | Source | Used for | Checked |
 | --- | --- | --- |
@@ -227,16 +231,18 @@ The hub receives no name or email from Switchback, only a random account number.
 | [Windred 2024, SLEEP](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501) | Sleep regularity | Read |
 | [Momma 2022, British Journal of Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691) | Strength | Read |
 | [Lang 2024, British Journal of Sports Medicine](https://pubmed.ncbi.nlm.nih.gov/38599681/) | VO₂ max and risk | Abstract |
-| [Zhang 2016, CMAJ](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) | Resting heart rate | Abstract |
+| [Zhang 2016, CMAJ](https://pmc.ncbi.nlm.nih.gov/articles/PMC4754196) | Resting heart rate | Read |
 | [Yin 2017, Journal of the American Heart Association](https://pubmed.ncbi.nlm.nih.gov/28889101/) | Sleep hours | Abstract |
-| [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) | Steps | Reports of the study only |
-| [Arem 2015, JAMA Internal Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435) | Active minutes | Abstract |
+| [Lancet Public Health 2025](https://pubmed.ncbi.nlm.nih.gov/40713949/) | Steps | Abstract. A correction from August 2025 is still to be read |
+| [Arem 2015, JAMA Internal Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435) | Active minutes | Read |
 | [Gompertz law applied to life expectancy](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4180452/) | Eight-year doubling | Abstract |
 | [Mishra 2020, Nature Biomedical Engineering](https://www.nature.com/articles/s41551-020-00640-6) | Alerts | Abstract |
-| [TemPredict 2022, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC8891385) | Alerts | Abstract |
+| [TemPredict 2022, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC8891385) | Alerts | Read |
 | [HRV-guided training meta-analysis](https://pubmed.ncbi.nlm.nih.gov/34489178/) | Readiness | Abstract |
 | [Impellizzeri 2020](https://opus.lib.uts.edu.au/citation/handle/10453/141898) | Workload ratio limits | Abstract |
 | [Vickers and Vertosick 2016](https://link.springer.com/article/10.1186/s13102-016-0052-y) | Race estimate limits | Abstract |
 | [Smyth 2022, Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/9388405) | Heart rate drift | Abstract |
 | [Skiba 2012](https://pubmed.ncbi.nlm.nih.gov/22382171/) and its [2015 update](https://arxiv.org/pdf/2108.04510) | W′ balance | Abstract |
-| Load formula, 30-second smoothing, 42 and 7 day constants | Training load | Not checked |
+| [Kontro 2025](https://arxiv.org/pdf/2503.14841) | Load formula, 30-second smoothing, measured time constants | Read |
+| [Coggan, The Science of the Performance Manager](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/) | 42 and 7 day constants | Read |
+| [CosinorAge 2024, npj Digital Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246) | Limits of body age | Read |
