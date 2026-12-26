@@ -7,8 +7,8 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node web/tests/engine.test.js && node web/tests/health.test.js
       - name: The app and server must agree
@@ -24,21 +24,22 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env: { TEST_DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t switchback .
       - name: The image starts and answers
         run: |
           docker run -d --name s --network host -e BIND=127.0.0.1:8080 -e LOCAL_TOKEN=ci-only-token-that-is-long-enough-to-use switchback
-          sleep 3; docker logs s
+          report() { echo "::error::$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' s) $(docker logs s 2>&1 | tail -n 5 | tr '\n' ' ')"; exit 1; }
+          sleep 3
           curl -sS --fail-with-body http://127.0.0.1:8080/mcp \
             -H "Authorization: Bearer ci-only-token-that-is-long-enough-to-use" \
             -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
-            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' -o out.txt
-          grep -q get_body_age out.txt || { docker logs s; exit 1; }
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' -o out.txt || report
+          grep -q get_body_age out.txt || report
