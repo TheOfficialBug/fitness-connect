@@ -66,7 +66,7 @@ The navigation pill stretches towards the next tab and can be dragged. New scree
 
 ## Glass
 
-Use glass only where something moves underneath: the header, the phone navigation, sheets, dialogs and the body age insights. It is always tinted dark enough for `ink` and `ink-soft` to stay readable, and falls back to `surface`.
+Use glass only where something moves underneath: the header, the phone navigation, sheets, dialogs and the body age insights. It is always tinted enough for `ink` and `ink-soft` to stay readable, and falls back to `surface`.
 
 ## The month
 
