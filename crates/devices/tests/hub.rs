@@ -90,6 +90,59 @@ async fn brings_every_brand_into_one_shape() {
     assert!(batch.sessions[0].0.starts_with("hub:"));
 }
 
+/// Answers recorded from a real Open Wearables 0.9.0 hub holding its own synthetic seed data, ids replaced.
+#[tokio::test]
+async fn reads_answers_recorded_from_a_real_hub() {
+    macro_rules! real {
+        ($name:literal) => {
+            || async {
+                ([("content-type", "application/json")], include_str!(concat!("fixtures/real/", $name, ".json")))
+            }
+        };
+    }
+    let user = "/api/v1/users/{id}";
+    let app = Router::new()
+        .route(&format!("{user}/connections"), get(real!("connections")))
+        .route(&format!("{user}/summaries/sleep"), get(real!("sleep")))
+        .route(&format!("{user}/summaries/recovery"), get(real!("recovery")))
+        .route(&format!("{user}/summaries/activity"), get(real!("activity")))
+        .route(&format!("{user}/events/workouts"), get(real!("workouts")))
+        .route("/api/v1/oauth/providers", get(real!("providers")));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let hub = OpenWearables::new(&format!("http://{address}"), "key".into()).unwrap();
+    let account = HubAccount(Uuid::from_u128(1));
+    let date = |d| NaiveDate::from_ymd_opt(2024, 12, d).unwrap();
+
+    let batch = hub.fetch(account, date(1), date(31)).await.unwrap();
+    let days: HashMap<_, _> = batch.days.into_iter().collect();
+    let tenth = &days[&date(10)];
+    // WHOOP's sleep carries no HRV, so it comes from WHOOP's recovery, labelled as RMSSD.
+    assert_eq!((tenth.hrv, tenth.source.as_deref(), tenth.resting_hr), (Some(32.6), Some("whoop:rmssd"), Some(50.0)));
+    assert_eq!((tenth.deep_hours, tenth.awake_hours), (Some(86.0 / 60.0), Some(26.0 / 60.0)));
+    assert_eq!(tenth.bedtime.unwrap().to_string(), "2024-12-09 22:45:57.736012");
+    assert_eq!(days[&date(9)].source.as_deref(), Some("apple:sdnn"));
+    assert_eq!(tenth.steps, None, "the hub's 0 for a day without step data is not a reading");
+    assert_eq!((days[&date(30)].source.as_deref(), days[&date(30)].hrv), (Some("unknown"), None));
+
+    let got: Vec<_> = batch.sessions.iter().map(|(_, s)| (s.sport, s.date, s.minutes, s.average_hr)).collect();
+    assert_eq!(
+        got,
+        [
+            (Sport::Ride, date(18), Some(97.0), Some(141.0)),
+            (Sport::Swim, date(18), Some(56.0), Some(138.0)),
+            (Sport::Swim, date(17), Some(115.0), Some(132.0)),
+            (Sport::Run, date(17), Some(96.0), Some(126.0)),
+        ]
+    );
+
+    let devices = hub.devices(Some(account)).await.unwrap();
+    let linked: Vec<_> = devices.iter().filter(|d| d.connected).map(|d| d.id.as_str()).collect();
+    assert_eq!(linked, ["apple", "whoop"]);
+    assert!(devices.iter().all(|d| d.id != "strava"));
+}
+
 #[tokio::test]
 async fn lists_and_links_devices() {
     let hub = hub("key").await;

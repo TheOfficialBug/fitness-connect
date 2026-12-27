@@ -1,0 +1,42 @@
+[
+ {
+  "user_id": "00000000-0000-4000-8000-000000000005",
+  "provider": "apple",
+  "provider_user_id": null,
+  "provider_username": null,
+  "scope": null,
+  "id": "00000000-0000-4000-8000-000000000006",
+  "status": "active",
+  "last_synced_at": "2024-12-31T12:00:00Z",
+  "created_at": "2025-01-01T12:00:00Z",
+  "updated_at": "2026-12-27T08:06:44.353509Z",
+  "icon_url": "/static/provider-icons/apple.svg",
+  "max_historical_days": null,
+  "rest_pull": false,
+  "webhook_stream": false,
+  "webhook_ping": false,
+  "webhook_callback": false,
+  "live_sync_mode": null,
+  "linked_user_ids": []
+ },
+ {
+  "user_id": "00000000-0000-4000-8000-000000000005",
+  "provider": "whoop",
+  "provider_user_id": "fake_user",
+  "provider_username": "fake_name",
+  "scope": "read_all",
+  "id": "00000000-0000-4000-8000-000000000007",
+  "status": "active",
+  "last_synced_at": "2024-12-29T12:00:00Z",
+  "created_at": "2025-01-01T12:00:00Z",
+  "updated_at": "2026-12-27T08:06:44.358465Z",
+  "icon_url": "/static/provider-icons/whoop.svg",
+  "max_historical_days": null,
+  "rest_pull": true,
+  "webhook_stream": false,
+  "webhook_ping": true,
+  "webhook_callback": false,
+  "live_sync_mode": "pull",
+  "linked_user_ids": []
+ }
+]

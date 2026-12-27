@@ -1,0 +1,142 @@
+[
+ {
+  "provider": "apple",
+  "name": "Apple Health",
+  "has_cloud_api": false,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/apple.svg",
+  "live_sync_mode": null,
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "samsung",
+  "name": "Samsung Health",
+  "has_cloud_api": false,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/samsung.svg",
+  "live_sync_mode": null,
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "garmin",
+  "name": "Garmin",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/garmin.svg",
+  "live_sync_mode": "webhook",
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "health_connect",
+  "name": "Health Connect",
+  "has_cloud_api": false,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/health_connect.svg",
+  "live_sync_mode": null,
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "google_health",
+  "name": "Google Health",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/google_health.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "polar",
+  "name": "Polar",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/polar.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "suunto",
+  "name": "Suunto",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/suunto.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "whoop",
+  "name": "Whoop",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/whoop.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "strava",
+  "name": "Strava",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/strava.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "oura",
+  "name": "Oura",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/oura.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ },
+ {
+  "provider": "fitbit",
+  "name": "Fitbit",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/fitbit.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "ultrahuman",
+  "name": "Ultrahuman",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/ultrahuman.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "sensorbio",
+  "name": "Sensor Bio",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/sensorbio.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": false,
+  "data_granularity": null
+ },
+ {
+  "provider": "withings",
+  "name": "Withings",
+  "has_cloud_api": true,
+  "is_enabled": true,
+  "icon_url": "/static/provider-icons/withings.svg",
+  "live_sync_mode": "pull",
+  "live_sync_configurable": true,
+  "data_granularity": null
+ }
+]

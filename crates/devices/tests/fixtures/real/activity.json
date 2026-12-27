@@ -1,0 +1,72 @@
+{
+ "data": [
+  {
+   "date": "2024-12-09",
+   "source": {
+    "provider": "apple",
+    "source": "Apple Health",
+    "device": "Apple Watch Series 7",
+    "device_type": "watch",
+    "device_name": "Apple Watch Series 7"
+   },
+   "steps": 0,
+   "distance_meters": null,
+   "floors_climbed": null,
+   "elevation_meters": null,
+   "active_calories_kcal": 0.0,
+   "total_calories_kcal": 0.0,
+   "active_minutes": null,
+   "sedentary_minutes": null,
+   "intensity_minutes": {
+    "light": 60,
+    "moderate": 0,
+    "vigorous": 0
+   },
+   "heart_rate": {
+    "avg_bpm": 82,
+    "max_bpm": 110,
+    "min_bpm": 55
+   }
+  },
+  {
+   "date": "2024-12-10",
+   "source": {
+    "provider": "apple",
+    "source": "Apple Health",
+    "device": "Apple Watch Series 7",
+    "device_type": "watch",
+    "device_name": "Apple Watch Series 7"
+   },
+   "steps": 0,
+   "distance_meters": null,
+   "floors_climbed": null,
+   "elevation_meters": null,
+   "active_calories_kcal": 0.0,
+   "total_calories_kcal": 0.0,
+   "active_minutes": null,
+   "sedentary_minutes": null,
+   "intensity_minutes": {
+    "light": 54,
+    "moderate": 0,
+    "vigorous": 0
+   },
+   "heart_rate": {
+    "avg_bpm": 83,
+    "max_bpm": 110,
+    "min_bpm": 55
+   }
+  }
+ ],
+ "pagination": {
+  "next_cursor": null,
+  "previous_cursor": null,
+  "has_more": false,
+  "total_count": null
+ },
+ "metadata": {
+  "resolution": null,
+  "sample_count": 31,
+  "start_time": "2024-11-01T00:00:00",
+  "end_time": "2025-02-01T00:00:00"
+ }
+}
