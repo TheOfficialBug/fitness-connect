@@ -18,6 +18,7 @@ formula is published in [docs/METHODS.md](docs/METHODS.md), with its source and 
 | `crates/server` | The MCP server: sign-in, limits and 18 tools |
 | `web` | The interactive app. Plain JavaScript, no build step |
 | `crates/server/src/evidence.json` | The research findings Claude can look up and cite |
+| `hosted` | Your own hosted Garmin connector for Claude, for one person |
 | `tools/garmin_bridge.py` | Syncs your own Garmin to the web app with Garmin's personal key |
 | `design` | The design system: colors, type, components and rules |
 | `research/` | The research behind the app, with sources, evidence grades and fact-checks |
@@ -64,6 +65,11 @@ The server keeps no sessions, so you can run many copies behind a load balancer.
 id, so large tables can later be split by person.
 
 ## Connect devices
+
+**Just your own Garmin?** [hosted](hosted) is a private connector you set up with one button, using Garmin's personal key.
+To keep everything on your computer instead, run `python3 tools/garmin_bridge.py setup`.
+
+For many people and brands:
 
 Run an [Open Wearables](https://github.com/the-momentum/open-wearables) server and register an app with each brand you
 want. People then ask Claude to connect their device and get a sign-in link. It covers Garmin, WHOOP, Oura, Polar,
