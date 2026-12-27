@@ -5,7 +5,9 @@
 (function (root) {
 const E = root.E, num = E.num, mean = E.mean;
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 : null; };
-const vals = (days, k, from, to) => { const o = []; for (let d = from; d <= to; d = E.addDays(d, 1)) { const v = num(days[d] && days[d][k]); if (v != null) o.push(v); } return o; };
+/* HRV and resting heart rate can't be zero or less. Watches send such values for a missed reading, so skip them. */
+const read = (x, k) => { const v = num(x && x[k]); return v != null && v <= 0 && (k === 'hrv' || k === 'rhr') ? null : v; };
+const vals = (days, k, from, to) => { const o = []; for (let d = from; d <= to; d = E.addDays(d, 1)) { const v = read(days[d], k); if (v != null) o.push(v); } return o; };
 /* dir: 1 higher is better, -1 lower is better, 0 either way matters */
 const METRICS = {
   hrv: ['HRV', 'ms', 1, 3, 0], rhr: ['Resting heart rate', 'bpm', -1, 1.5, 0], spo2: ['Blood oxygen', '%', 1, 1, 0], resp: ['Breathing rate', '/min', -1, .5, 1],
@@ -16,12 +18,12 @@ const METRICS = {
 function baseline(days, k, date) {
   const src = (days[date] || {}).source, a = [], log = k === 'hrv', f = log ? Math.log : x => x, g = log ? Math.exp : x => x; let from = E.addDays(date, -42), med = null;
   for (let d = from; d <= date; d = E.addDays(d, 1)) if (days[d] && days[d].med) med = d; if (med) from = med;
-  for (let d = from; d < date; d = E.addDays(d, 1)) { const x = days[d], v = num(x && x[k]); if (v != null && x.source === src) a.push(f(v)); }
+  for (let d = from; d < date; d = E.addDays(d, 1)) { const x = days[d], v = read(x, k); if (v != null && x.source === src) a.push(f(v)); }
   if (a.length < 14) return { n: a.length, med }; const m = median(a), sd = Math.max(log ? .06 : METRICS[k][3], 1.4826 * median(a.map(x => Math.abs(x - m))));
   return { n: a.length, m: g(m), lo: g(m - 1.5 * sd), hi: g(m + 1.5 * sd), z: v => (f(v) - m) / sd };
 }
 function reading(days, k, today) { // newest value from the last three days
-  for (let i = 0; i < 3; i++) { const d = E.addDays(today, -i), v = num(days[d] && days[d][k]); if (v != null) { const b = baseline(days, k, d), z = b.m == null ? null : b.z(v); return { v, date: d, ...b, z, state: z == null ? 'learning' : Math.abs(z) <= 1.5 ? 'normal' : (z > 0) === (METRICS[k][2] > 0) ? 'better' : 'worse' }; } } return null;
+  for (let i = 0; i < 3; i++) { const d = E.addDays(today, -i), v = read(days[d], k); if (v != null) { const b = baseline(days, k, d), z = b.m == null ? null : b.z(v); return { v, date: d, ...b, z, state: z == null ? 'learning' : Math.abs(z) <= 1.5 ? 'normal' : (z > 0) === (METRICS[k][2] > 0) ? 'better' : 'worse' }; } } return null;
 }
 
 /* ---------- sleep timing ---------- */
@@ -84,7 +86,7 @@ function alerts(days, sessions, profile, today, load) {
   const sick = [['hrv', -1, 'HRV is low'], ['rhr', 1, 'resting heart rate is up'], ['resp', 1, 'breathing is faster'], ['spo2', -1, 'blood oxygen is down']].filter(([k, d]) => R[k] && R[k].z != null && R[k].z * d > 1.5 && R[k].date >= ago(1));
   if (sick.length >= 2) add(sick.length > 2 ? 'high' : 'watch', 'Several signals moved together', 'Your ' + sick.map(s => s[2]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', all against your own normal. ' + (num((days[ago(1)] || {}).drinks) > 0 ? 'You logged drinks yesterday, which often does this and can linger. If you feel unwell, treat it as more than that.' : 'This can come before an illness, and also after alcohol, a hot room, travel or hard training.') + ' Go easy today.');
   else for (const [k, d, t] of sick) if (Math.abs(R[k].z) > 2.5) add('watch', 'Your ' + t, `${f1(R[k].v)} ${METRICS[k][1]} against a usual ${f1(R[k].m)}. One reading alone often settles by the next day.`);
-  const low = [0, 1, 2, 3, 4].map(i => { const v = num(days[ago(i)] && days[ago(i)].hrv), b = baseline(days, 'hrv', ago(i)); return v != null && b.m != null ? b.z(v) < -1 : null; }).filter(x => x != null);
+  const low = [0, 1, 2, 3, 4].map(i => { const v = read(days[ago(i)], 'hrv'), b = baseline(days, 'hrv', ago(i)); return v != null && b.m != null ? b.z(v) < -1 : null; }).filter(x => x != null);
   if (low.length >= 4 && low.filter(Boolean).length >= 4) add('watch', 'HRV has been low for days', 'At least four of your last five nights sat below your usual range. Look at sleep, stress and training load together.');
   const ox = vals(days, 'spo2', ago(6), today); if (ox.filter(v => v < 90).length >= 2) add('high', 'Low overnight oxygen on several nights', 'At least two nights this week averaged under 90%. A loose watch and altitude both cause this, and wrist sensors aren’t medical devices. If it keeps happening, or you feel breathless, talk to a clinician.');
   if (R.rhr && R.rhr.v >= 100) add('high', 'Resting heart rate is over 100', 'If you’re at rest and this continues, contact a clinician. Get urgent help for chest pain, fainting or trouble breathing.');
@@ -102,7 +104,7 @@ function alerts(days, sessions, profile, today, load) {
 const PARTS = { hrv: .4, rhr: .3, sleep: .2, resp: .1 };
 function dayScore(days, d) {
   const x = days[d] || {}, parts = []; let s = 0, w = 0;
-  for (const k in PARTS) { const v = num(x[k]), b = v == null ? {} : baseline(days, k, d); if (b.m == null) continue; const z = clamp(b.z(v) * METRICS[k][2], -3, 3); parts.push({ k, v, usual: b.m, pull: 13 * PARTS[k] * z }); s += PARTS[k] * z; w += PARTS[k]; }
+  for (const k in PARTS) { const v = read(x, k), b = v == null ? {} : baseline(days, k, d); if (b.m == null) continue; const z = clamp(b.z(v) * METRICS[k][2], -3, 3); parts.push({ k, v, usual: b.m, pull: 13 * PARTS[k] * z }); s += PARTS[k] * z; w += PARTS[k]; }
   const ready = parts.length >= 2 ? Math.round(clamp(70 + 13 * s / w, 4, 99)) : null, ill = x.tag === 'ill' || x.tag === 'injured';
   return { ready, parts: parts.map(q => ({ ...q, pull: q.pull / w })), ill, sleep: num(x.score) != null ? Math.round(x.score) : num(x.sleep) != null ? Math.round(clamp(x.sleep / 8 * 100, 0, 100)) : null, mood: ill ? 'stop' : ready == null ? null : ready < 45 ? 'ease' : ready < 62 ? 'steady' : 'push' };
 }
