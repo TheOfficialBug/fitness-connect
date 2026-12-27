@@ -210,6 +210,37 @@ Values between points follow a straight line. The total is limited to 15 years e
 - Nobody has tested this combined score against real outcomes. [CosinorAge](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246), an openly published measure, has been: each extra year went with 8 to 12% higher death risk. It needs minute-by-minute movement, which we don’t collect yet.
 - It isn’t WHOOP Age or Garmin fitness age, and it won’t match them.
 
+## Fitness runway
+
+Where your VO₂ max is heading, and which everyday things it keeps comfortable. Web app only. It is an average path, **not a prediction about one person**.
+
+**Decline.** The change per decade is taken from the lifestyle-adjusted model in [Jackson 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC3379873) (20,318 adults, repeated treadmill tests, 1 MET = 3.5 ml/kg/min):
+
+| Decade | Women, METs | Men, METs |
+| --- | --- | --- |
+| 40s | −0.29 | −0.30 |
+| 50s | −0.59 | −0.73 |
+| 60s | −0.89 | −1.16 |
+| 70s | −1.18 | −1.59 |
+
+Rates are placed at each decade's middle and joined by straight lines. **Ours:** under 45 uses the 40s rate, and the 80s add the same step again.
+
+**Tasks.** Costs in METs come from the [2024 Compendium of Physical Activities](https://pacompendium.com) (codes 05054, 17032, 05056, 17080, 01016, 17012). They are averages for adults aged 19 to 59, so real costs in older people differ.
+
+**Comfortable or hard going.** A task is *comfortable* if it needs at most 63% of your VO₂ reserve (the top of moderate) and *hard going* up to 90% (the top of vigorous), using the [ACSM classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC6481524/table/CD012700-tbl-0003):
+
+```math
+\text{VO}_2\text{max needed} = 3.5 + \frac{3.5 \times \text{MET} - 3.5}{\text{share}}
+```
+
+**Independence line.** 18 ml/kg/min for men, 15 for women, 16.5 if not said ([Shephard 2009](https://bjsm.bmj.com/content/bjsports/43/5/342.full.pdf), a review).
+
+**Stopping training.** Takes away up to the gap between the most and least active groups in Jackson (1.48 METs men, 1.22 women), scaled by your active minutes out of 300 a week, over one year. **Ours:** that scaling.
+
+**Training more.** You choose 1 to 6 ml/kg/min, reached within six months. Studies of adults aged 18 to 45 found about 5 ([Milanović 2015](https://link.springer.com/article/10.1007/s40279-015-0365-0)); older people may gain less.
+
+**Uncertainty.** The shaded band is ±4 ml/kg/min, the typical miss of a watch estimate. Real paths differ with illness, weight, muscle and genes.
+
 ## Patterns and planning
 
 **Patterns** compare one reading, such as HRV, with one habit, such as the load the day before. Up to 120 days are split at the middle value of the habit, and the two averages are compared. *Grade: Ours.*
