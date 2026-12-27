@@ -19,3 +19,13 @@ test('one failing part doesn’t lose the rest, a refused key stops', async () =
 });
 test('large recordings come in parts that join up', async () => { const data = Buffer.from(Array.from({ length: 200000 }, (_, i) => (i * 7919) % 251 ^ (i >> 7) & 255)); fake(() => new Response(zip('a.fit', data))); let s = '', n = 1, parts; do { const r = await call('garmin_recording', { activityId: '12', part: n }, env('k3')); s += r.fit; parts = r.parts; } while (n++ < parts); assert(parts > 1); assert.deepEqual(Buffer.from(s, 'base64'), data); await assert.rejects(call('garmin_recording', { activityId: '../x' }, env('k3'))); });
 test('protocol', async () => { const ask = async b => { const r = await mcp.fetch(new Request('https://x/mcp', { method: 'POST', body: JSON.stringify(b) }), env('k4')); return [r.status, r.status === 202 ? null : await r.json()]; }; assert.equal((await ask({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18' } }))[1].result.protocolVersion, '2025-06-18'); assert.equal((await ask({ jsonrpc: '2.0', method: 'notifications/initialized' }))[0], 202); assert.equal((await ask({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))[1].result.tools.length, TOOLS.length); assert.equal((await ask({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'toString' } }))[1].error.code, -32602); assert((await ask({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'garmin_days', arguments: { from: 'x', to: 'y' } } }))[1].result.isError); });
+test('sleep in every shape Garmin might send', async () => {
+  const row = { calendarDate: '2026-12-27', sleepTimeSeconds: 25200, deepSleepSeconds: 3600, sleepStartTimestampLocal: Date.UTC(2026, 11, 26, 23, 15), sleepEndTimestampLocal: '2026-12-27T06:45:00.0', sleepScores: { overall: { value: 81 } } };
+  for (const shape of [[row], { dailySleepDTOs: [row] }, row, { dailySleepDTO: row }]) {
+    fake(p => p.pathname.includes('dailySleepSummaries') ? shape : null);
+    const r = await call('garmin_days', { from: '2026-12-27', to: '2026-12-27' }, env('k5')), d = r.days['2026-12-27'];
+    assert.deepEqual([d.sleep, d.deep, d.bed, d.wake, d.score], [7, 1, '2026-12-26T23:15', '2026-12-27T06:45', 81], JSON.stringify(shape).slice(0, 40)); assert.deepEqual(r.problems.filter(x => /Sleep/.test(x)), []);
+  }
+  fake(p => p.pathname.includes('dailySleepSummaries') ? { odd: 1, other: 'x' } : null);
+  const r = await call('garmin_days', { from: '2026-12-27', to: '2026-12-27' }, env('k6')); assert.match(r.problems.join(), /Sleep: Garmin sent object with odd, other/); assert(!r.problems.join().includes('"x"'));
+});

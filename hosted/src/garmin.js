@@ -8,6 +8,15 @@ export const isDate = s => /^\d{4}-\d\d-\d\d$/.test(s) && new Date(s + 'T00:00:0
 export const addDays = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 export const span = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY) + 1;
 const hours = s => s == null ? null : Math.round(s / 36) / 100;
+const num = v => typeof v === 'number' && isFinite(v) ? v : null;
+/* Local clock time as YYYY-MM-DDTHH:MM, from text or from milliseconds that hold local time. */
+export const stamp = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(v) ? v.slice(0, 16).replace(' ', 'T') : typeof v === 'number' && v > 1e12 && v < 4e12 ? new Date(v).toISOString().slice(0, 16) : null;
+/* Garmin's answers are lists, sometimes wrapped in an object. Names only the shape when it is neither, never values. */
+export function list(v, what) {
+  if (v == null) return []; if (Array.isArray(v)) return v.filter(x => x && typeof x === 'object');
+  if (typeof v === 'object') { const inner = Object.values(v).find(Array.isArray); if (inner) return inner.filter(x => x && typeof x === 'object'); if ('calendarDate' in v || 'dailySleepDTO' in v) return [v]; }
+  throw new Problem(`${what}: Garmin sent ${Array.isArray(v) ? 'a list' : typeof v}${v && typeof v === 'object' ? ' with ' + Object.keys(v).slice(0, 12).join(', ') : ''}, which isn’t handled yet.`);
+}
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
 
 let saved = { key: null, value: null, exp: 0 };
@@ -43,9 +52,9 @@ export class Garmin {
   /* what: which readings to fetch. Returns { days, problems }. */
   async days(from, to, what = ['sleep', 'hrv', 'daily', 'vo2']) {
     const days = {}, problems = new Set(), put = (d, v) => { if (typeof d === 'string') Object.assign(days[d.slice(0, 10)] ||= {}, clean(v)); };
-    const part = async (name, fn) => { try { await fn(); } catch (e) { if (!(e instanceof Problem)) problems.add(name + ': Garmin’s answer wasn’t in the expected form.'); else if (/key|reach|too much/.test(e.message) && !/can’t read/.test(e.message)) throw e; else problems.add(`${name}: ${e.message}`); } };
+    const part = async (name, fn) => { try { await fn(); } catch (e) { if (!(e instanceof Problem)) problems.add(`${name}: Garmin’s answer wasn’t in the expected form (${String(e && e.message || e).slice(0, 80)}).`); else if (/key|reach|too much/.test(e.message) && !/can’t read/.test(e.message)) throw e; else problems.add(`${name}: ${e.message}`); } };
     const read = {
-      sleep: ['Sleep', async (a, b) => { for (const x of await this.get('/sleep-service/sleep/dailySleepSummariesByDate', { startDate: a, endDate: b }) || []) put(x.calendarDate, { sleep: hours(x.sleepTimeSeconds), deep: hours(x.deepSleepSeconds), rem: hours(x.remSleepSeconds), light: hours(x.lightSleepSeconds), awake: hours(x.awakeSleepSeconds), bed: x.sleepStartTimestampLocal?.slice(0, 16), wake: x.sleepEndTimestampLocal?.slice(0, 16), spo2: x.averageSpO2Value, spo2low: x.lowestSpO2Value, resp: x.averageRespirationValue, score: x.sleepScores?.overall?.value }); }],
+      sleep: ['Sleep', async (a, b) => { for (const x of list(await this.get('/sleep-service/sleep/dailySleepSummariesByDate', { startDate: a, endDate: b }), 'Sleep')) { const n = x.dailySleepDTO || x; put(n.calendarDate, { sleep: hours(num(n.sleepTimeSeconds)), deep: hours(num(n.deepSleepSeconds)), rem: hours(num(n.remSleepSeconds)), light: hours(num(n.lightSleepSeconds)), awake: hours(num(n.awakeSleepSeconds)), bed: stamp(n.sleepStartTimestampLocal), wake: stamp(n.sleepEndTimestampLocal), spo2: num(n.averageSpO2Value ?? x.wellnessSpO2SleepSummaryDTO?.averageSPO2), spo2low: num(n.lowestSpO2Value ?? x.wellnessSpO2SleepSummaryDTO?.lowestSPO2), resp: num(n.averageRespirationValue), score: num(n.sleepScores?.overall?.value) }); } }],
       hrv: ['HRV', async (a, b) => { for (const x of (await this.get(`/hrv-service/hrv/daily/${a}/${b}`))?.hrvSummaries || []) put(x.calendarDate, { hrv: x.lastNightAvg }); }],
       daily: ['Daily summary', async (a, b) => { for (const x of (await this.get('/usersummary-service/v2/dailysummaries', { startDate: a, endDate: b }))?.data || []) put(x.calendarDate, { rhr: x.heartRate?.restingValue, steps: x.movement?.steps?.value, mod: x.intensityMinutes?.moderate, vig: x.intensityMinutes?.vigorous, stress: x.stress?.avgLevel >= 0 ? x.stress.avgLevel : null, battery: x.bodyBattery?.maxValue }); }],
       vo2: ['VO2 max', async (a, b) => { for (const x of await this.get(`/metrics-service/metrics/maxmet/daily/${a}/${b}`) || []) { const v = [x.generic, x.cycling].find(q => q?.calendarDate); if (v) put(v.calendarDate, { vo2: v.vo2MaxPreciseValue || v.vo2MaxValue }); } }]
