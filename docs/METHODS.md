@@ -204,6 +204,19 @@ Values between points follow a straight line. The total is limited to 15 years e
 - Nobody has tested this combined score against real outcomes. [CosinorAge](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246), an openly published measure, has been: each extra year went with 8 to 12% higher death risk. It needs minute-by-minute movement, which we don’t collect yet.
 - It isn’t WHOOP Age or Garmin fitness age, and it won’t match them.
 
+## Patterns and planning
+
+**Patterns** compare one reading, such as HRV, with one habit, such as the load the day before. Up to 120 days are split at the middle value of the habit, and the two averages are compared. *Grade: Ours.*
+
+- Each half needs at least 12 days, and only days from the same data source are used.
+- A pattern is called clear when the gap is at least 2.5 times its standard error.
+- Up to 15 pairs are checked, so chance alone will sometimes look like a pattern.
+- It shows what goes together. It can’t show what causes what.
+
+**Next two weeks** uses the same fitness and fatigue formulas as the rest of the app. Changing a day’s load makes the workout longer or shorter and keeps its intensity. *Grade: Ours.*
+
+**How you feel** is stored and used in patterns. It doesn’t change the readiness score.
+
 ## Devices
 
 Switchback connects to one device hub, and the hub connects to the brands. The hub is [Open Wearables](https://github.com/the-momentum/open-wearables), an MIT-licensed project you run yourself.

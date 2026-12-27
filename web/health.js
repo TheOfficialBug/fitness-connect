@@ -91,5 +91,16 @@ function dayScore(days, d) {
   return { ready, parts: parts.map(q => ({ ...q, pull: q.pull / w })), ill, sleep: num(x.score) != null ? Math.round(x.score) : num(x.sleep) != null ? Math.round(clamp(x.sleep / 8 * 100, 0, 100)) : null, mood: ill ? 'stop' : ready == null ? null : ready < 45 ? 'ease' : ready < 62 ? 'steady' : 'push' };
 }
 const room = (mood, fit) => { const f = Math.max(20, fit), [lo, hi] = { stop: [0, .2], ease: [0, .6], steady: [.4, 1], push: [.7, 1.5] }[mood] || [.4, 1.2]; return { lo: Math.round(f * lo), hi: Math.max(5, Math.round(f * hi)) }; };
-root.H = { dayScore, room,  METRICS, FACTORS, median, vals, baseline, reading, night, regularity, expected, yearsFor, inputs, estimate, bodyAge, alerts };
+/* ---------- patterns: does one habit go with a different reading? ----------
+   Splits up to 120 days at the middle value of the habit and compares the two averages. "clear" needs 12 days a side
+   and a gap of at least 2.5 standard errors. It shows what goes together, never what causes what. */
+const CAUSES = { load: (days, l, d) => l[E.addDays(d, -1)] || 0, bed: (days, l, d) => { const n = night(days[d], d); return n && n[0]; }, sleep: (days, l, d) => num((days[d] || {}).sleep), steps: (days, l, d) => num((days[E.addDays(d, -1)] || {}).steps) };
+function pattern(days, loads, x, y, today) {
+  if (x === y) return null; const p = [], first = Object.keys(loads).sort()[0], src = (days[today] || {}).source;
+  for (let i = 119; i >= 0; i--) { const d = E.addDays(today, -i), v = days[d], b = num(v && v[y]), a = v && CAUSES[x](days, loads, d); if (b == null || a == null || v.source !== src || (x === 'load' && !(first < d))) continue; p.push({ d, x: a, y: b }); }
+  const cut = median(p.map(q => q.x)), lo = p.filter(q => q.x <= cut), hi = p.filter(q => q.x > cut); if (lo.length < 12 || hi.length < 12) return { n: p.length, need: true };
+  const s = g => { const a = g.map(q => q.y), m = mean(a); return { m, n: a.length, v: a.reduce((t, q) => t + (q - m) ** 2, 0) / (a.length - 1) }; }, a = s(lo), b = s(hi), se = Math.sqrt(a.v / a.n + b.v / b.n), t = se ? (b.m - a.m) / se : 0;
+  return { pts: p, cut, lo: a.m, hi: b.m, n: p.length, t, clear: Math.abs(t) >= 2.5 };
+}
+root.H = { pattern, CAUSES, dayScore, room,  METRICS, FACTORS, median, vals, baseline, reading, night, regularity, expected, yearsFor, inputs, estimate, bodyAge, alerts };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -79,11 +79,17 @@ function target(s, sport, profile) {
   return s.lo === s.hi ? f(s.lo) + unit : f(s.lo) + (s.ramp ? ' to ' : '–') + f(s.hi) + unit;
 }
 /* Make a session easier: trim repeats and cap the targets */
+const showStep = s => { const t = []; let q = Math.round(s.sec); if (s.km) t.push(+(s.km).toFixed(2) + 'km'); if (q >= 60) { t.push(Math.floor(q / 60) + 'min'); q %= 60; } if (q) t.push(q + 's'); return t.join(' ') + ' ' + (s.lo === s.hi ? s.lo + '%' : s.lo + (s.ramp ? '>' : '-') + s.hi + '%') + (s.label ? ' ' + s.label : ''); };
+const showAll = st => st.map(s => s.repeat ? s.repeat + 'x (' + s.steps.map(showStep).join(', ') + ')' + (s.label ? ' ' + s.label : '') : showStep(s)).join('\n');
+/* Same workout, k times as long. Intensity stays, so load changes in step with length. */
+function stretch(text, k) {
+  const f = s => s.repeat ? { ...s, steps: s.steps.map(f) } : { ...s, km: s.km ? s.km * k : s.km, sec: s.sec ? Math.max(15, Math.round(s.sec * k / 15) * 15) : s.sec };
+  return showAll(parseWorkout(text).map(f));
+}
 function soften(text, k) {
-  const show = s => { const t = []; let q = Math.round(s.sec); if (s.km) t.push(+(s.km).toFixed(2) + 'km'); if (q >= 60) { t.push(Math.floor(q / 60) + 'min'); q %= 60; } if (q) t.push(q + 's'); return t.join(' ') + ' ' + (s.lo === s.hi ? s.lo + '%' : s.lo + (s.ramp ? '>' : '-') + s.hi + '%') + (s.label ? ' ' + s.label : ''); };
   const cap = v => v > 75 ? Math.max(75, Math.round(v * (1 - (1 - k) / 3))) : v;
   const e = s => ({ ...s, lo: cap(s.lo), hi: cap(s.hi), sec: s.sec > 1500 ? Math.round(s.sec * k / 60) * 60 : s.sec });
-  return parseWorkout(text).map(s => s.repeat ? Math.max(1, Math.round(s.repeat * k)) + 'x (' + s.steps.map(x => show(e(x))).join(', ') + ')' + (s.label ? ' ' + s.label : '') : show(e(s))).join('\n');
+  return showAll(parseWorkout(text).map(s => s.repeat ? { ...s, repeat: Math.max(1, Math.round(s.repeat * k)), steps: s.steps.map(e) } : e(s)));
 }
 
 /* ---------- load ---------- */
@@ -281,5 +287,5 @@ function fmtPace(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + pad(s
 const fmtTime = s => { s = Math.round(s); const h = Math.floor(s / 3600); return h ? h + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60) : fmtPace(s); };
 const fmtMin = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad(m % 60) : '') : m + ' min'; };
 
-root.E = { iso, parse, addDays, diffDays, monday, mean, num, prof, DEFAULTS, parseWorkout, flatten, stepSec, workoutStats, target, soften, sessionLoad, fitnessSeries, readiness, DUR, resample, weighted, best, fastest, wbal, analyse, thin, bestCurve, fitCP, predict, riegel, buildPlan, parseFit, parseXml, toZwo, fmtPace, fmtTime, fmtMin };
+root.E = { iso, parse, addDays, diffDays, monday, mean, num, prof, DEFAULTS, parseWorkout, flatten, stepSec, workoutStats, target, stretch, soften, sessionLoad, fitnessSeries, readiness, DUR, resample, weighted, best, fastest, wbal, analyse, thin, bestCurve, fitCP, predict, riegel, buildPlan, parseFit, parseXml, toZwo, fmtPace, fmtTime, fmtMin };
 })(typeof window === 'undefined' ? globalThis : window);

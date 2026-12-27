@@ -30,4 +30,6 @@ const F=E.parseFit(fit());A.equal(F.pts.length,120);A.equal(F.sport,'ride');A.eq
 for(const [h,d] of [[3,[1,3,5]],[8,[1,3,4,5,6]],[12,[0,1,2,3,4,5,6]],[5,[6]]]){const p=E.buildPlan({start:'2026-12-27',race:'2027-04-18',sport:'ride',hours:h,days:d,longDay:6,name:'Fondo'},P);const W={};p.forEach(s=>{const m=E.monday(s.date);W[m]=(W[m]||0)+s.min/60});console.log(h,'h:',Object.values(W).map(x=>x.toFixed(1)).join(' '));A(new Set(p.map(s=>s.date)).size===p.length)}
 console.log(E.soften('15min 50>75% warm up\n5x (3min 115%, 3min 50%)',.6));
 const days={};for(let i=1;i<30;i++)days[E.addDays('2026-12-26',-i)]={hrv:60+i%3*4,rhr:50+i%2};days['2026-12-26']={hrv:45,rhr:56};A.equal(E.readiness(days,'2026-12-26',0).level,'easy');A.equal(E.readiness({},'2026-12-26',0).level,'unknown');
+// stretching a workout changes its length and load together, and keeps its intensity
+for (const k of [.5, 1.3]) { const t = '10min 60%\n4x (8min 100%, 4min 55%) main', a = E.workoutStats(E.parseWorkout(t), 'ride', {}), b = E.workoutStats(E.parseWorkout(E.stretch(t, k)), 'ride', {}); if (Math.abs(b.load / a.load - k) > .02 || Math.abs(b.intensity - a.intensity) > .005) throw new Error('stretch ' + k); }
 console.log('all pass');

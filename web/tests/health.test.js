@@ -10,4 +10,8 @@ const bad=H.bodyAge(mk({rhr:85,sleep:5,steps:2500,vo2:25,mod:0}),[],P,T);console
 const L=s=>s.load||0,al=d=>H.alerts(d,[],P,T,L).map(x=>x.title);A.deepEqual(al(mk()),[]);
 A.deepEqual(al(mk(i=>i?{}:{hrv:35,rhr:75,resp:18})),['Several signals moved together']);A(al(mk(i=>i<3?{spo2:88}:{})).includes('Low overnight oxygen on several nights'));A(al(mk(i=>i<5?{hrv:50}:{})).includes('HRV has been low for days'));A(al(mk({sleep:5.2})).includes('Short on sleep this week'));
 const st=mk();for(let i=0;i<4;i++)delete st[E.addDays(T,-i)];A.deepEqual(al(st),['No fresh health data']);A.deepEqual(al({}),[]);A.equal(H.reading(mk({},5),'hrv',T).state,'learning');
+{ // patterns: finds a real gap, stays quiet without one, and asks for more when data is thin
+  const days = {}, loads = {}; for (let i = 0; i < 60; i++) { const d = E.addDays(T, -i); loads[d] = i % 2 ? 90 : 10; } for (let i = 0; i < 58; i++) { const d = E.addDays(T, -i); days[d] = { hrv: (loads[E.addDays(d, -1)] > 50 ? 55 : 65) + i % 3, rhr: 50 + i % 3 }; }
+  const a = H.pattern(days, loads, 'load', 'hrv', T), b = H.pattern(days, loads, 'load', 'rhr', T); A(a.clear && Math.abs(a.hi - a.lo + 10) < 1); A(!b.clear); A(H.pattern({}, {}, 'load', 'hrv', T).need); A.equal(H.pattern(days, loads, 'sleep', 'sleep', T), null);
+}
 console.log('health pass');
