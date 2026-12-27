@@ -21,4 +21,9 @@ const st=mk();for(let i=0;i<4;i++)delete st[E.addDays(T,-i)];A.deepEqual(al(st),
   const d = mk(); d[E.addDays(T, -5)].med = true; A.equal(H.dayScore(d, T).ready, null); A(H.alerts(d, [], {}, T, L0).some(a => a.title === 'Learning your new normal')); delete d[E.addDays(T, -5)].med; d[E.addDays(T, -20)].med = true; A(H.dayScore(d, T).ready > 0);
   const b = H.baseline(mk(), 'hrv', T); A(Math.abs(b.z(b.m)) < 1e-9 && Math.abs(b.z(b.hi) - 1.5) < 1e-9 && Math.abs(b.hi / b.m - b.m / b.lo) < 1e-9);
 }
+{ // a missed reading of 0 or -1 is ignored: no NaN, and the same normal range as a blank
+  const T = '2026-03-10', mk = bad => { const o = {}; for (let i = 0; i < 40; i++) o[E.addDays(T, -i)] = { hrv: 60 + i % 5, rhr: 50 + i % 4, sleep: 7 + i % 3 / 3 }; if (bad !== undefined) for (const i of [1, 4, 9]) o[E.addDays(T, -i)] = { ...o[E.addDays(T, -i)], hrv: bad, rhr: bad }; return o; };
+  const none = H.dayScore(mk(null), T).ready, m = H.baseline(mk(null), 'hrv', T).m; A(Number.isFinite(none));
+  for (const bad of [0, -1, -10, '']) { A.equal(H.dayScore(mk(bad), T).ready, none); A.equal(H.baseline(mk(bad), 'hrv', T).m, m); const r = H.reading(mk(bad), 'hrv', E.addDays(T, -1)); A(r.v > 0 && Number.isFinite(r.z)); }
+}
 console.log('health pass');

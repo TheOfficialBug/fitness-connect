@@ -59,7 +59,7 @@ id, so large tables can later be split by person.
 
 Run an [Open Wearables](https://github.com/the-momentum/open-wearables) server and register an app with each brand you
 want. People then ask Claude to connect their device and get a sign-in link. It covers Garmin, WHOOP, Oura, Polar,
-Suunto, Withings, Ultrahuman and Fitbit by link, and Apple Health, Samsung Health and Health Connect by phone app.
+Suunto, Withings, Ultrahuman and Fitbit (through Google Health) by link, and Apple Health, Samsung Health and Health Connect by phone app.
 
 See [docs/DEVICES.md](docs/DEVICES.md) for each brand's access rules and official links.
 

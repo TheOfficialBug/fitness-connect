@@ -77,9 +77,9 @@ The hub's docs say accounts made after 12 October 2026 need a Withings+ membersh
 confirm that with Withings. AI rules: not confirmed.
 
 **Strava.** The API agreement dated 1 June 2026 lets an app show a person's data only to that person, and ties each
-token to one application. [API agreement](https://www.strava.com/legal/api). Our check of that page didn't find a
-passage on AI or go-between platforms, so those two reasons for leaving Strava out are not confirmed there. See
-[METHODS.md](METHODS.md) for the sources used. Switchback never offers or imports Strava, even if the hub has it.
+token to one application. [API agreement](https://www.strava.com/legal/api). Rules on AI and go-between platforms sit in a separate
+[API policy](https://www.strava.com/legal/api_policy), which we couldn't open in full. Strava's own announcement and press
+reports say both are restricted: see [METHODS.md](METHODS.md). Switchback never offers or imports Strava, even if the hub has it.
 
 ## Without a hub
 
