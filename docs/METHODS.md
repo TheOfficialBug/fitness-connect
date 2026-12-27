@@ -270,6 +270,22 @@ The app shows this beside every signal, because most apps show estimates as if t
 | Blood oxygen | Rough guide | Varies widely between devices |
 | Stress and Body Battery | Rough guide | [Barely matched how stressed 781 students felt](https://doi.org/10.1037/abn0001013), and the formulas aren’t published |
 
+## Trainer view
+
+A one-page summary for a coach, built by `web/trainer.js` from the same numbers as the rest of the app. It stays on the athlete’s device: they open it, print it or download it as a page with no scripts and no links out. Grade: Ours.
+
+The top line is picked by fixed rules, and the page lists the ones that fired:
+
+| Top line | When |
+| --- | --- |
+| Check in first | Marked ill or injured in the last 3 days, a serious alert, several signals moved together, or too little data (fewer than 3 sessions in 28 days and no health baseline) |
+| Ease off this week | Any of: HRV below usual on 4 of the last 5 nights, resting heart rate 7-day mean above the normal band, under 6 h sleep a night over a week, freshness below −30, readiness averaging under 50, the last week or the next week’s plan 50% above a usual recent week, a planned run over the long-run guard, or another warning alert |
+| Good to train as planned | None of the above |
+
+The normal band is the baseline band from [Baselines, readiness and alerts](#baselines-readiness-and-alerts). “A usual recent week” is the load of days 8 to 35 divided by four, and needs 6 sessions. The questions for the coach come from the same checks, and ask; they never name a condition.
+
+Limits: the cut-offs are judgements, not validated thresholds. The 50% jump uses the contested acute-to-chronic idea only as a flag. Missing data can hide a problem, so the page shows its date range and sources, and every figure carries its trust label.
+
 ## Strength and balance tests
 
 | Test | How it’s read | Source |
