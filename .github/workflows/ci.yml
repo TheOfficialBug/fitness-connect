@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - run: node web/tests/engine.test.js && node web/tests/health.test.js&& node web/tests/health.test.js node web/tests/health.test.js && node web/tests/cycle.test.js
+      - run: node web/tests/engine.test.js && node web/tests/health.test.js&& node web/tests/health.test.js node web/tests/health.test.js && node web/tests/cycle.test.js && node web/tests/experiments.test.js
       - name: The app and server must agree
         run: node web/tests/golden.js && git diff --exit-code crates/domain/tests/golden.json
       - run: python3 -m py_compile tools/garmin_bridge.py

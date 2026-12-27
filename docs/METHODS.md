@@ -297,6 +297,29 @@ Switchback connects to one device hub, and the hub connects to the brands. The h
 
 The hub receives no name or email from Switchback, only a random account number. When two brands report the same workout, the first is kept if they overlap by more than half.
 
+## Personal experiments
+
+"Try it on yourself", on the Body screen, runs a small randomised trial on one person (an n-of-1 trial). Code: `web/experiments.js` (calculations, tested in `web/tests/experiments.test.js`) and `web/experiments-ui.js` (screens).
+
+**Design.** You pick one habit and one outcome: HRV, resting heart rate, sleep hours, bedtime drift (minutes from your typical bedtime during the trial), readiness or how you feel. A trial runs 14 to 28 days. Days are dealt into "do it" and "normal" in blocks of 2 or 4, each block half and half, shuffled by a seeded random number generator (mulberry32), so the same seed always gives the same schedule. This follows the usual n-of-1 pattern of randomising the order within a pair or block ([CENT 2015](https://www.bmj.com/content/350/bmj.h1793), box 1 and item 8a). Habits whose effect may linger to the next day (alcohol) get a washout: each period is two days of the same kind, and the first day after a switch is followed but not counted. The habit happens in the day or evening, so the outcome is read from the next morning's record.
+
+**What is left out.** Days marked ill, injured, holiday or travel, and days a medicine changed, on either the habit day or the next morning. Readings from a different device than the first one in the trial are also dropped, because a new device shifts readings by itself (see *Baselines*).
+
+**Test.** The effect is the difference in means between the two kinds of day, on a log scale for HRV (shown as a percent change, with geometric means), as elsewhere in Switchback. The p-value comes from a two-sided randomisation test: labels are re-dealt inside each block, keeping each block's number of "do it" days, as the schedule itself was drawn. If there are 20,000 or fewer possible schedules every one is checked (exact); otherwise 5,000 seeded shuffles give p = (hits + 1) / 5,001. Analysis is by the assigned schedule, not by what you did, so the randomisation stays intact. Adherence (days you followed the plan, of days you answered) is shown next to the result.
+
+**Verdict.**
+
+| Verdict | Rule |
+| --- | --- |
+| Too early to tell | Fewer than 6 counted mornings on either side, trial still running |
+| Clear change | At least 6 per side, p < 0.05 and adherence at least 80% (or not recorded) |
+| Maybe, run it longer | p < 0.2, or p < 0.05 with adherence under 80%, or the trial ended with fewer than 6 per side |
+| No clear change | At least 6 per side and p ≥ 0.2 at the end |
+
+Results stay hidden until the trial ends, because looking every day and stopping when it looks good inflates false alarms.
+
+**Limits.** These thresholds are Switchback's own choices, not published standards. One person's mornings are not independent of each other ([CENT 2015](https://www.bmj.com/content/350/bmj.h1793), item 12c): a cold, a hard training block or a stressful week can still fall mostly on one kind of day, and with 6 to 14 days per side only fairly large effects show up. CENT advises against reporting a p-value alone; Switchback shows the difference, both means and every day's dot, but no confidence interval yet. Nobody is blinded, so expectation can move "how you feel" and bedtime. At p < 0.05, about 1 in 20 trials of a habit that does nothing will still look clear. The "what studies found" line on each card quotes `research/what-helps-interventions.md` (§1.6, §3.1, §4, §4.7, §5.2, §5.3, §5.4) with the evidence grade given there; for screens in bed and walks after dinner, no study in those files measured the outcome Switchback offers, and the card says so.
+
 ## References
 
 “Read” means the figures were checked on the article’s own page. “Abstract” means they were checked against its abstract or a search extract.
@@ -324,4 +347,5 @@ The hub receives no name or email from Switchback, only a random account number.
 | [Frandsen 2025, British Journal of Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/) | Long-run steps, weekly jumps | Read |
 | [Araújo 2022, British Journal of Sports Medicine](https://bjsm.bmj.com/content/early/2022/05/15/bjsports-2021-105360) | One-leg stand | Abstract |
 | [Pietilä 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366), [Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097), [Miller 2022](https://pubmed.ncbi.nlm.nih.gov/36016077/), [Siepe 2025](https://doi.org/10.1037/abn0001013), [Buchheit 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188), [European grip consensus](https://pubmed.ncbi.nlm.nih.gov/30312372/), CDC STEADI | Alcohol, device accuracy, stress scores, log HRV, home tests | From the project’s own research file, which records its fact-checks |
+| [Shamseer 2015, CENT explanation and elaboration, BMJ](https://www.bmj.com/content/350/bmj.h1793) | Personal experiments: block randomisation, washout, reporting | Read |
 | [CosinorAge 2024, npj Digital Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246) | Limits of body age | Read |
