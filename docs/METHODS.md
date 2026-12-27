@@ -223,6 +223,40 @@ Values between points follow a straight line. The total is limited to 15 years e
 
 **How you feel** is stored and used in patterns. It doesn’t change the readiness score.
 
+## Cycle log
+
+Optional, off by default, and in the web app only. The Rust server and its MCP tools don’t calculate any of this. **Don’t use it for contraception or to plan a pregnancy.** It counts days between logged periods and doesn’t estimate ovulation or fertile days.
+
+**Period starts.** A light, medium or heavy day starts a period if it comes more than 3 days after the last period day and at least 15 days after the last start. Spotting never starts one. *Grade: Ours.*
+
+**Cycle day and length.**
+
+```math
+\text{cycle day} = \text{today} - \text{last start} + 1 \qquad \text{length}_i = \text{start}_{i+1} - \text{start}_i
+```
+
+**Next period** needs three full cycles, and uses up to the last six. It is always a range. *Grade: Ours.*
+
+```math
+\left[\ \text{start} + \min(\text{shortest},\ \text{median} - 2),\quad \text{start} + \max(\text{longest},\ \text{median} + 2)\ \right]
+```
+
+There is no estimate with hormonal contraception, pregnancy, breastfeeding or around menopause. A gap of 90 days or more starts the history again. Counting days is a rough method: in [one study by Oura’s own staff](https://jmir.org/2025/1/e60667), calendar counting placed ovulation 3.4 days off on average, and 6.6 in irregular cycles.
+
+**Same point in the cycle.** After ovulation, resting heart rate usually rises and HRV falls. Across 11,590 women the resting heart rate swing was [about 2.7 bpm in natural cycles and 0.3 on the pill](https://pmc.ncbi.nlm.nih.gov/articles/PMC11666598/). A [meta-analysis of 37 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC6912442/) found the same direction for HRV. *Grade: Strong for the direction, ours for the limits.* So a reading is also compared with the same cycle day, give or take two, in earlier cycles:
+
+```math
+z_{\text{phase}} = \frac{\text{today} - \text{median}_{\text{same days}}}{\max(1.4826 \times \text{MAD},\ \text{smallest spread})}
+```
+
+This needs two earlier cycles with at least two values each, from the same device and since the last medicine change. If HRV, resting heart rate or breathing is no more than 1.5 spreads worse than usual for that point, it doesn’t count towards the illness-style alerts. Oxygen always counts, and so does everything on a day marked ill. A real illness that looks like a usual late-cycle reading can be missed. Readiness isn’t adjusted. The calculation accepts temperature too, but the app doesn’t collect it yet.
+
+**Long gap.** After 90 days without a logged period day, the app suggests talking to a clinician. Under-fuelling for training (REDs) is one possible reason, and missed periods are one of its signs in the [IOC consensus](https://pubmed.ncbi.nlm.nih.gov/37752011/). The note is off for the statuses above. It is a prompt, not a screening test.
+
+**Training.** Cycle phase never changes the plan. A [meta-analysis of 78 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/) found a trivial average effect on performance and advised against general rules, and an [umbrella review](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076834/) called it premature to claim effects on strength.
+
+The figures here come from the project’s own research file, `research/women-health.md`, and weren’t checked again against the articles.
+
 ## How far to trust each reading
 
 The app shows this beside every signal, because most apps show estimates as if they were exact.
