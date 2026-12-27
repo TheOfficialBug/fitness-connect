@@ -74,6 +74,15 @@ Each week is a mountain range and each day a peak. Height is training load, the 
 
 Above it, a sky follows the person rather than the planet: the sun rises when they woke and the moon when they went to bed. The moon shows its real phase. Moving to another day plays the sunset, night and sunrise in between. When someone prefers reduced motion, everything appears where it ends up.
 
+## Future and evidence
+
+Use these patterns when a screen looks ahead or tests an idea.
+
+- **Looking ahead.** Draw one solid `ice` path inside a faint band for how far it could miss. Label real-life thresholds on the chart itself, and say it is an average, not a forecast about this person.
+- **Testing a habit.** Show the plan as a small calendar. Keep results hidden until the end. State the verdict in words first, then every day as a dot, then the figures.
+- **A page for someone else.** A summary meant to be handed over opens with one verdict and the rules that fired. It prints on white with black ink, on one A4 sheet where the data allows.
+- **Long screens.** Offer a row of jump pills above the finding.
+
 ## Icons and logo
 
 Icons are 24px outlines with a 2px rounded stroke. Alert shapes are solid: triangle for important, diamond for watch, circle for note. The mark is a trail that switches back three times, drawn in one stroke in `ice`.
