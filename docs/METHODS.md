@@ -311,6 +311,17 @@ The app shows this beside every signal, because most apps show estimates as if t
 
 These are shown on their own and don’t change body age.
 
+## Strength over the years
+
+Log sets (exercise, kg, reps) on a strength session and the Fitness tab trends them. Code: `web/strength.js`, tests: `web/tests/strength.test.js`.
+
+- **Estimated one-rep max (1RM).** Epley: 1RM = kg × (1 + reps / 30). A single rep counts as its own weight. Sets of more than 10 reps are kept but not used, because rep-based estimates get less accurate past about 10 reps ([Mayhew 2008](https://www.unm.edu/~rrobergs/478PredictionAccuracy.pdf)). The Epley form is as given in [Macarilla 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9465738).
+- **Weekly best.** The highest estimate per exercise in each Monday-to-Sunday week.
+- **Yearly change.** A Theil–Sen line (the median of all pairwise slopes) through the log of the weekly bests, turned into percent a year: exp(slope × 365.25) − 1. It needs at least 6 weeks spread over at least 90 days. The median keeps a few odd weeks from swinging it.
+- **Relative to your best.** The best estimate of the last 8 weeks as a share of the best ever.
+- **Age context.** Near age 75, people lose about 3–4% of strength a year (men) and 2.5–3% (women), two to five times faster than muscle mass ([Mitchell 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3429036/)). Leg power fell about 3.5% a year against 1–2% for strength in 65 to 89 year olds ([Skelton 1994](https://pubmed.ncbi.nlm.nih.gov/7825481/)), and power predicts daily function better than strength ([Reid and Fielding 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3245773/)). Training raises strength at any age ([Peterson 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892859/)). Below 70 the app uses words, not a number, because these sources give no rate for younger ages.
+- **Power: not estimated.** Sit-to-stand power formulas need body mass, leg length and chair height. The profile holds none of them, and no such formula is in the research notes, so the 30-second chair stand is shown as a count only.
+
 ## Devices
 
 Switchback connects to one device hub, and the hub connects to the brands. The hub is [Open Wearables](https://github.com/the-momentum/open-wearables), an MIT-licensed project you run yourself.
@@ -355,4 +366,7 @@ The hub receives no name or email from Switchback, only a random account number.
 | [Frandsen 2025, British Journal of Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/) | Long-run steps, weekly jumps | Read |
 | [Araújo 2022, British Journal of Sports Medicine](https://bjsm.bmj.com/content/early/2022/05/15/bjsports-2021-105360) | One-leg stand | Abstract |
 | [Pietilä 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366), [Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097), [Miller 2022](https://pubmed.ncbi.nlm.nih.gov/36016077/), [Siepe 2025](https://doi.org/10.1037/abn0001013), [Buchheit 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188), [European grip consensus](https://pubmed.ncbi.nlm.nih.gov/30312372/), CDC STEADI | Alcohol, device accuracy, stress scores, log HRV, home tests | From the project’s own research file, which records its fact-checks |
+| [Mayhew 2008, Journal of Strength and Conditioning Research](https://www.unm.edu/~rrobergs/478PredictionAccuracy.pdf) | 10-rep limit for 1RM estimates | Read |
+| [Macarilla 2022, Journal of Human Kinetics](https://pmc.ncbi.nlm.nih.gov/articles/PMC9465738) | Epley formula | Read |
+| [Mitchell 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3429036/), [Skelton 1994](https://pubmed.ncbi.nlm.nih.gov/7825481/), [Reid and Fielding 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3245773/), [Peterson 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892859/) | Strength and power with age | From research/aging-science-healthspan.md §2.3 to 2.4, not re-read |
 | [CosinorAge 2024, npj Digital Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246) | Limits of body age | Read |
