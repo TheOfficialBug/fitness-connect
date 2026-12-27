@@ -268,6 +268,20 @@ fn in_range(name: &str, value: Option<f64>, low: f64, high: f64) -> Result<(), I
 fn short(name: &str, value: Option<&str>, limit: usize) -> Result<(), Invalid> {
     match value {
         Some(v) if v.chars().count() > limit => Err(Invalid(format!("{name} must be under {limit} characters"))),
+        // Postgres can't store it, so one would fail the whole batch.
+        Some(v) if v.contains('\0') => Err(Invalid(format!("{name} has a character that can't be saved"))),
         _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_the_database_cannot_hold_is_refused() {
+        let day = |note: &str| DayRecord { note: Some(note.into()), ..DayRecord::default() }.validate();
+        assert!(day("slept well").is_ok());
+        assert!(day("slept\0well").is_err());
     }
 }

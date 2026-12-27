@@ -23,6 +23,9 @@ pub struct Summary {
     pub load: f64,
 }
 
+/// Far beyond any real workout. Without it a short text could unfold into over 100,000 steps.
+const MAX_STEPS: usize = 1000;
+
 /// Parses the shorthand and expands repeats.
 pub fn parse(text: &str) -> Result<Vec<Step>, Invalid> {
     let mut out = Vec::new();
@@ -40,14 +43,22 @@ pub fn parse(text: &str) -> Result<Vec<Step>, Invalid> {
                     .filter(|s| !s.is_empty())
                     .map(step)
                     .collect::<Result<Vec<_>, _>>()?;
+                if out.len() + set.len() * count as usize > MAX_STEPS {
+                    return Err(too_many());
+                }
                 for _ in 0..count {
                     out.extend_from_slice(&set);
                 }
             }
+            None if out.len() >= MAX_STEPS => return Err(too_many()),
             None => out.push(step(line)?),
         }
     }
     Ok(out)
+}
+
+fn too_many() -> Invalid {
+    Invalid(format!("A workout can have up to {MAX_STEPS} steps"))
 }
 
 /// `4x (…)` gives (4, "(…)").
@@ -174,4 +185,17 @@ pub fn summarise(steps: &[Step], sport: Sport, profile: &Profile) -> Summary {
     });
     let intensity = if total > 0.0 { (weighted / total).powf(0.25) } else { 0.0 };
     Summary { minutes: total / 60.0, intensity, load: total / 3600.0 * intensity.powi(2) * 100.0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_text_cannot_unfold_without_end() {
+        assert_eq!(parse("99x (1min 100%, 1min 50%)").map(|s| s.len()), Ok(198));
+        assert!(parse(&format!("99x ({})", "1s,".repeat(1300))).is_err());
+        assert!(parse(&"99x 1s\n".repeat(11)).is_err());
+        assert!(parse(&"1s\n".repeat(1001)).is_err());
+    }
 }

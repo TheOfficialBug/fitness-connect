@@ -1,7 +1,7 @@
 use crate::{Batch, Device, DeviceError, DeviceHub, HubAccount};
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, FixedOffset, NaiveDate, NaiveDateTime, Utc};
-use reqwest::{Method, RequestBuilder, StatusCode};
+use reqwest::{Method, RequestBuilder, StatusCode, redirect::Policy};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::collections::BTreeMap;
 use switchback_domain::{DayRecord, Kind, Session, Sport};
@@ -136,6 +136,7 @@ impl OpenWearables {
         let base = Url::parse(&format!("{}/api/v1/", base.trim_end_matches('/'))).map_err(|e| e.to_string())?;
         let http = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(20))
+            .redirect(same_server())
             .build()
             .map_err(|e| e.to_string())?;
         Ok(Self { base, key, http })
@@ -188,6 +189,19 @@ impl OpenWearables {
         tracing::warn!(kind = what[1], "stopped after the page limit");
         Ok(out)
     }
+}
+
+/// The key goes along with a redirect, so only follow one that stays on the hub.
+fn same_server() -> Policy {
+    Policy::custom(|next| match next.previous() {
+        [first, rest @ ..] if rest.len() < 3 && first.origin() == next.url().origin() => next.follow(),
+        _ => next.stop(),
+    })
+}
+
+/// Ids come from the caller. An empty or dotted one would drop out of the path and reach a different address.
+fn plain(device: &str) -> bool {
+    (1..=60).contains(&device.len()) && device.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 fn allowed(provider: &str) -> bool {
@@ -348,7 +362,7 @@ impl DeviceHub for OpenWearables {
     }
 
     async fn connect_link(&self, account: HubAccount, device: &str) -> Result<String, DeviceError> {
-        if !allowed(device) {
+        if !allowed(device) || !plain(device) {
             return Err(DeviceError::Unknown);
         }
         let link: Link =
@@ -363,6 +377,9 @@ impl DeviceHub for OpenWearables {
     }
 
     async fn disconnect(&self, account: HubAccount, device: &str) -> Result<(), DeviceError> {
+        if !plain(device) {
+            return Err(DeviceError::Unknown);
+        }
         Self::send(self.request(Method::DELETE, &["users", &account.0.to_string(), "connections", device]))
             .await
             .map(drop)

@@ -75,9 +75,18 @@ pub fn router(config: &Config, repo: Arc<dyn Repository>, hub: Option<Arc<dyn De
         .route("/.well-known/oauth-protected-resource/mcp", describe)
         .route("/health/live", get(|| async { "ok" }))
         .route("/health/ready", get(ready).with_state(repo))
+        .layer(middleware::map_response(protect))
         .layer(TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(30)))
         // Method, path, status and time only. Bodies and tokens are never logged.
         .layer(TraceLayer::new_for_http()))
+}
+
+/// Answers hold health data, so nothing may cache them or guess at their type.
+async fn protect(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    response
 }
 
 async fn authenticate(State(gate): State<Arc<Gate>>, mut request: Request, next: Next) -> Response {

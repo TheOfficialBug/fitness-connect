@@ -37,7 +37,15 @@ pub enum Denied {
 pub struct Verifier {
     mode: AuthMode,
     http: reqwest::Client,
-    keys: RwLock<Option<Keys>>,
+    keys: RwLock<Cache>,
+}
+
+#[derive(Default)]
+struct Cache {
+    keys: Option<Keys>,
+    /// The last try, whether or not it worked
+    tried: Option<Instant>,
+    failed: bool,
 }
 
 struct Keys {
@@ -54,8 +62,11 @@ struct Claims {
 
 impl Verifier {
     pub fn new(mode: AuthMode) -> anyhow::Result<Self> {
-        let http = reqwest::Client::builder().timeout(Duration::from_secs(5)).build()?;
-        Ok(Self { mode, http, keys: RwLock::new(None) })
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .redirect(reqwest::redirect::Policy::none()) // keys come only from the address in the settings
+            .build()?;
+        Ok(Self { mode, http, keys: RwLock::default() })
     }
 
     pub async fn verify(&self, token: &str) -> Result<Principal, Denied> {
@@ -88,25 +99,27 @@ impl Verifier {
 
     async fn key(&self, id: &str, url: &str) -> Result<DecodingKey, Denied> {
         let find = |keys: &Keys| keys.set.find(id).and_then(|k| DecodingKey::from_jwk(k).ok());
-        if let Some(keys) = self.keys.read().await.as_ref()
+        if let Some(keys) = self.keys.read().await.keys.as_ref()
             && keys.fetched.elapsed() < KEYS_FRESH_FOR
             && let Some(key) = find(keys)
         {
             return Ok(key);
         }
-        let mut slot = self.keys.write().await;
+        let mut cache = self.keys.write().await;
         // Another request may have refreshed while this one waited.
-        if slot.as_ref().is_none_or(|k| k.fetched.elapsed() > MIN_REFRESH_GAP) {
-            match self.fetch(url).await {
-                Ok(set) => *slot = Some(Keys { set, fetched: Instant::now() }),
-                Err(error) => {
-                    tracing::error!(%error, "couldn't refresh sign-in keys");
-                    // Known keys keep working through a short outage.
-                    return slot.as_ref().and_then(find).ok_or(Denied::Unavailable);
-                }
+        // Failed tries count too, or an outage would make every request wait in line for the provider.
+        if cache.tried.is_none_or(|t| t.elapsed() > MIN_REFRESH_GAP) {
+            let fetched = self.fetch(url).await;
+            cache.tried = Some(Instant::now());
+            cache.failed = fetched.is_err();
+            match fetched {
+                Ok(set) => cache.keys = Some(Keys { set, fetched: Instant::now() }),
+                Err(error) => tracing::error!(%error, "couldn't refresh sign-in keys"),
             }
         }
-        slot.as_ref().and_then(find).ok_or(Denied::Token)
+        // Known keys keep working through a short outage.
+        let missing = if cache.failed { Denied::Unavailable } else { Denied::Token };
+        cache.keys.as_ref().and_then(find).ok_or(missing)
     }
 
     async fn fetch(&self, url: &str) -> reqwest::Result<JwkSet> {

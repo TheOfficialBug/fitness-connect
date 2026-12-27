@@ -1,4 +1,4 @@
-use super::{Answer, Context, Failure, Switchback, answer, principal, writer};
+use super::{Answer, Context, Failure, Switchback, answer, principal, sensible, writer};
 use chrono::NaiveDate;
 use rmcp::{handler::server::wrapper::Parameters, schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
@@ -109,6 +109,7 @@ impl Switchback {
                 let user = writer(&context)?;
                 batch(&q.days)?;
                 for d in &q.days {
+                    sensible(d.date)?;
                     d.readings.validate().map_err(at(d.date))?;
                 }
                 let days: Vec<_> = q.days.into_iter().map(|d| (d.date, d.readings)).collect();
@@ -132,8 +133,9 @@ impl Switchback {
                 let user = writer(&context)?;
                 batch(&q.sessions)?;
                 for s in &q.sessions {
+                    sensible(s.session.date)?;
                     s.session.validate().map_err(at(s.session.date))?;
-                    if s.external_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > 200) {
+                    if s.external_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > 200 || id.contains('\0')) {
                         return Err(Failure::Caller("external_id must be 1 to 200 characters".into()));
                     }
                 }

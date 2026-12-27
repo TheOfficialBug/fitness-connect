@@ -41,7 +41,7 @@ async fn hub(key: &'static str) -> OpenWearables {
     let app = Router::new()
         .route("/api/v1/users", post(fixture!("user")))
         .route(user, delete(|| async { StatusCode::NOT_FOUND }))
-        .route(&format!("{user}/connections"), get(fixture!("connections")))
+        .route(&format!("{user}/connections"), get(fixture!("connections")).delete(|| async { StatusCode::NO_CONTENT }))
         .route(&format!("{user}/connections/oura"), delete(|| async { StatusCode::NO_CONTENT }))
         .route(&format!("{user}/summaries/sleep"), get(sleep))
         .route(&format!("{user}/summaries/recovery"), get(fixture!("recovery")))
@@ -104,6 +104,9 @@ async fn lists_and_links_devices() {
     assert!(matches!(hub.connect_link(account, "nothing").await, Err(DeviceError::Unknown)));
     assert!(matches!(hub.connect_link(account, "../users").await, Err(DeviceError::Unknown)));
     assert!(hub.connect_link(account, "garmin").await.is_err(), "only secure links are passed on");
+    for odd in ["", ".", "..", "a/b"] {
+        assert!(matches!(hub.disconnect(account, odd).await, Err(DeviceError::Unknown)), "{odd:?}");
+    }
     hub.disconnect(account, "oura").await.unwrap();
     hub.delete_account(account).await.unwrap(); // already gone is fine
 }
@@ -113,4 +116,35 @@ async fn a_failing_hub_says_so_without_leaking() {
     let error = hub("wrong").await.devices(None).await.unwrap_err();
     assert!(matches!(error, DeviceError::Unavailable(_)));
     assert!(!format!("{error} {error:?}").contains("127.0.0.1"), "{error:?}");
+}
+
+#[tokio::test]
+async fn the_key_never_follows_a_redirect_elsewhere() {
+    use std::sync::{Arc, Mutex};
+    async fn serve(app: Router) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{address}")
+    }
+    let user = include_str!("fixtures/user.json");
+    let seen = Arc::new(Mutex::new(0));
+    let count = seen.clone();
+    let elsewhere = serve(Router::new().fallback(move || async move {
+        *count.lock().unwrap() += 1;
+        ([("content-type", "application/json")], user)
+    }))
+    .await;
+    let away = serve(
+        Router::new().fallback(move || async move { (StatusCode::TEMPORARY_REDIRECT, [("location", elsewhere)]) }),
+    )
+    .await;
+    assert!(OpenWearables::new(&away, "key".into()).unwrap().create_account().await.is_err());
+    assert_eq!(*seen.lock().unwrap(), 0);
+
+    // a hub that only tidies its own address still works
+    let tidy = Router::new()
+        .route("/api/v1/users", post(|| async { (StatusCode::TEMPORARY_REDIRECT, [("location", "/api/v1/users/")]) }))
+        .route("/api/v1/users/", post(move || async move { ([("content-type", "application/json")], user) }));
+    assert!(OpenWearables::new(&serve(tidy).await, "key".into()).unwrap().create_account().await.is_ok());
 }

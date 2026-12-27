@@ -8,7 +8,7 @@ mod training;
 
 use crate::auth::Principal;
 use axum::http::request::Parts;
-use chrono::{Days, NaiveDate, Utc};
+use chrono::{Datelike, Days, NaiveDate, Utc};
 use rmcp::{
     ErrorData, RoleServer, ServerHandler,
     handler::server::router::tool::ToolRouter,
@@ -123,6 +123,15 @@ fn writer(context: &Context) -> Result<UserId, Failure> {
         Ok(p.user)
     } else {
         Err(Failure::Caller("This connection can only read. Reconnect and allow changes.".into()))
+    }
+}
+
+/// Dates the database and the date sums can always hold.
+fn sensible(date: NaiveDate) -> Result<(), Failure> {
+    if (1900..=2200).contains(&date.year()) {
+        Ok(())
+    } else {
+        Err(Failure::Caller("dates must be between the years 1900 and 2200".into()))
     }
 }
 
