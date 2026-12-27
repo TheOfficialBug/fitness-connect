@@ -4,8 +4,8 @@
      hrvn:   [[minute, ms], ...]                               HRV readings through the night */
 (function (root) {
 const E = root.E, num = E.num;
-/* top to bottom, the way a hypnogram is drawn */
-const STAGES = [{ c: 1, k: 'awake', name: 'Awake', color: '#ffffff' }, { c: 4, k: 'rem', name: 'REM', color: '#6be0ff' }, { c: 2, k: 'light', name: 'Light', color: '#c3cad8' }, { c: 3, k: 'deep', name: 'Deep', color: '#7d8aa5' }];
+/* top to bottom, the way a hypnogram is drawn. Stage colors follow WHOOP's sleep screen, at the owner's request. */
+const STAGES = [{ c: 1, k: 'awake', name: 'Awake', color: '#c7c9cb' }, { c: 4, k: 'rem', name: 'REM', color: '#a75ae6' }, { c: 2, k: 'light', name: 'Light', color: '#a1a0e9' }, { c: 3, k: 'deep', name: 'Deep', color: '#f293f6' }];
 const NEED = 7; // hours; adults, AASM and Sleep Research Society consensus (Watson 2015)
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 : null; };
 const mean = a => a.length ? a.reduce((p, x) => p + x, 0) / a.length : null;
