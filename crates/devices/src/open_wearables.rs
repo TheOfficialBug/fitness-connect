@@ -280,7 +280,8 @@ fn assemble(sleep: Vec<Sleep>, recovery: Vec<Recovery>, activity: Vec<Activity>,
     }
     for a in activity.into_iter().filter(|a| allowed(&a.source.provider)) {
         let day = days.entry(a.date).or_default();
-        day.steps = a.steps;
+        // The hub reports 0 steps, not nothing, for a day it has no step data for.
+        day.steps = a.steps.filter(|&s| s > 0.0);
         day.moderate_minutes = a.intensity_minutes.as_ref().and_then(|i| i.moderate);
         day.vigorous_minutes = a.intensity_minutes.as_ref().and_then(|i| i.vigorous);
     }

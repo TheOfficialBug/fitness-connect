@@ -12,6 +12,26 @@ Switchback's server doesn't talk to brands itself. It reads from an
 The "Hub" column repeats [the hub's own provider list](https://openwearables.io/docs/providers/supported.md).
 We haven't tested each brand through it.
 
+### Tested against Open Wearables 0.9.0 (commit ff8527a) on 27 December 2026
+
+Run locally with Docker (official `themomentum/open-wearables-backend:0.9.0` image, Postgres, Redis, one worker),
+filled with the hub's own synthetic seed data. No brand account or brand credentials were used.
+
+- **Covered:** API-key header, creating and deleting a hub user (deleting twice is fine), the provider list, a
+  user's connections, sleep, recovery and activity summaries, workouts, cursor paging (`limit`, `next_cursor`,
+  `has_more`), and `{"detail": ...}` errors (401 without a key, 400 for an unknown or non-OAuth provider, 404 for
+  a missing user). Request paths, query names and JSON fields all matched the client. A full sync through
+  `OpenWearables::fetch` brought in 33 days and 15 workouts. Answers recorded from it, ids replaced, are in
+  `crates/devices/tests/fixtures/real`. `crates/devices/tests/live.rs` repeats the run against a hub you start.
+- **Fixed:** the hub reports 0 steps, not nothing, for a day without step data. That 0 is now dropped.
+- **Known hub limits:** in 0.9.0, recovery summaries (resting heart rate and HRV) come only from WHOOP. For any
+  other brand, resting heart rate doesn't arrive, and HRV arrives only if its sleep summary carries it. When one brand gives the night's
+  sleep and WHOOP gives recovery, the day is labelled with the sleep brand. A missing hub user returns an empty
+  list, not 404. Seeded data had no `zone_offset`, so local times for bedtime and workouts weren't checked.
+- **Not covered:** any real brand sign-in or webhook, the phone SDKs (Apple Health, Samsung, Health Connect),
+  the sync and import MCP tools against the live hub (the server tests still use a stand-in hub), and
+  saving to Postgres from live hub data.
+
 ## At a glance
 
 | Brand | Official route | Who can get access | Sign-in | Hub |

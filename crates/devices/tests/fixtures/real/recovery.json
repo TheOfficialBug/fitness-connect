@@ -1,0 +1,50 @@
+{
+ "data": [
+  {
+   "date": "2024-12-09",
+   "source": {
+    "provider": "whoop",
+    "source": null,
+    "device": null,
+    "device_type": null,
+    "device_name": null
+   },
+   "sleep_duration_seconds": null,
+   "sleep_efficiency_percent": null,
+   "resting_heart_rate_bpm": 54,
+   "avg_hrv_sdnn_ms": null,
+   "avg_hrv_rmssd_ms": 32.1,
+   "avg_spo2_percent": 94.9,
+   "recovery_score": 53
+  },
+  {
+   "date": "2024-12-10",
+   "source": {
+    "provider": "whoop",
+    "source": null,
+    "device": null,
+    "device_type": null,
+    "device_name": null
+   },
+   "sleep_duration_seconds": null,
+   "sleep_efficiency_percent": null,
+   "resting_heart_rate_bpm": 50,
+   "avg_hrv_sdnn_ms": null,
+   "avg_hrv_rmssd_ms": 32.6,
+   "avg_spo2_percent": 98.0,
+   "recovery_score": 51
+  }
+ ],
+ "pagination": {
+  "next_cursor": null,
+  "previous_cursor": null,
+  "has_more": false,
+  "total_count": null
+ },
+ "metadata": {
+  "resolution": null,
+  "sample_count": 31,
+  "start_time": "2024-11-01T00:00:00",
+  "end_time": "2025-02-01T00:00:00"
+ }
+}

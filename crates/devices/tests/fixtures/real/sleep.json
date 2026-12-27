@@ -1,0 +1,136 @@
+{
+ "data": [
+  {
+   "date": "2024-12-09",
+   "source": {
+    "provider": "apple",
+    "source": "apple",
+    "device": "Apple Watch Series 7",
+    "device_type": "watch",
+    "device_name": "Apple Watch Series 7"
+   },
+   "start_time": "2024-12-08T22:20:38.687443Z",
+   "end_time": "2024-12-09T06:57:38.687443Z",
+   "zone_offset": null,
+   "duration_minutes": 517,
+   "total_duration_minutes": 517,
+   "time_in_bed_minutes": 573,
+   "efficiency_percent": 90.23,
+   "stages": {
+    "awake_minutes": 26,
+    "light_minutes": 279,
+    "deep_minutes": 98,
+    "rem_minutes": 114
+   },
+   "interruptions_count": null,
+   "nap_count": 0,
+   "nap_duration_minutes": 0,
+   "sessions": [
+    {
+     "start_time": "2024-12-08T22:20:38.687443Z",
+     "end_time": "2024-12-09T06:57:38.687443Z",
+     "zone_offset": null,
+     "duration_minutes": 517,
+     "is_nap": false
+    }
+   ],
+   "avg_heart_rate_bpm": 83,
+   "avg_hrv_sdnn_ms": 75.0,
+   "avg_hrv_rmssd_ms": null,
+   "avg_respiratory_rate": 18.058823529411764,
+   "avg_spo2_percent": null
+  },
+  {
+   "date": "2024-12-10",
+   "source": {
+    "provider": "whoop",
+    "source": "whoop",
+    "device": "WHOOP 3.0",
+    "device_type": "band",
+    "device_name": "WHOOP 3.0"
+   },
+   "start_time": "2024-12-09T22:45:57.736012Z",
+   "end_time": "2024-12-10T04:58:57.736012Z",
+   "zone_offset": null,
+   "duration_minutes": 373,
+   "total_duration_minutes": 373,
+   "time_in_bed_minutes": 422,
+   "efficiency_percent": 88.39,
+   "stages": {
+    "awake_minutes": 26,
+    "light_minutes": 175,
+    "deep_minutes": 86,
+    "rem_minutes": 86
+   },
+   "interruptions_count": null,
+   "nap_count": 0,
+   "nap_duration_minutes": 0,
+   "sessions": [
+    {
+     "start_time": "2024-12-09T22:45:57.736012Z",
+     "end_time": "2024-12-10T04:58:57.736012Z",
+     "zone_offset": null,
+     "duration_minutes": 373,
+     "is_nap": false
+    }
+   ],
+   "avg_heart_rate_bpm": 81,
+   "avg_hrv_sdnn_ms": null,
+   "avg_hrv_rmssd_ms": null,
+   "avg_respiratory_rate": 16.666666666666668,
+   "avg_spo2_percent": null
+  },
+  {
+   "date": "2024-12-30",
+   "source": {
+    "provider": "unknown",
+    "source": null,
+    "device": null,
+    "device_type": null,
+    "device_name": null
+   },
+   "start_time": "2024-12-29T23:50:39.994150Z",
+   "end_time": "2024-12-30T07:33:39.994150Z",
+   "zone_offset": null,
+   "duration_minutes": 463,
+   "total_duration_minutes": 463,
+   "time_in_bed_minutes": 508,
+   "efficiency_percent": 91.14,
+   "stages": {
+    "awake_minutes": 28,
+    "light_minutes": 263,
+    "deep_minutes": 79,
+    "rem_minutes": 93
+   },
+   "interruptions_count": null,
+   "nap_count": 0,
+   "nap_duration_minutes": 0,
+   "sessions": [
+    {
+     "start_time": "2024-12-29T23:50:39.994150Z",
+     "end_time": "2024-12-30T07:33:39.994150Z",
+     "zone_offset": null,
+     "duration_minutes": 463,
+     "is_nap": false
+    }
+   ],
+   "avg_heart_rate_bpm": 82,
+   "avg_hrv_sdnn_ms": null,
+   "avg_hrv_rmssd_ms": null,
+   "avg_respiratory_rate": 15.8125,
+   "avg_spo2_percent": null
+  }
+ ],
+ "pagination": {
+  "next_cursor": null,
+  "previous_cursor": null,
+  "has_more": false,
+  "total_count": null
+ },
+ "metadata": {
+  "resolution": null,
+  "sample_count": 16,
+  "start_time": "2024-11-01T00:00:00",
+  "end_time": "2025-02-01T00:00:00"
+ }
+}
