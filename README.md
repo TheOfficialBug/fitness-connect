@@ -61,6 +61,8 @@ Run an [Open Wearables](https://github.com/the-momentum/open-wearables) server a
 want. People then ask Claude to connect their device and get a sign-in link. It covers Garmin, WHOOP, Oura, Polar,
 Suunto, Withings, Ultrahuman and Fitbit by link, and Apple Health, Samsung Health and Health Connect by phone app.
 
+See [docs/DEVICES.md](docs/DEVICES.md) for each brand's access rules and official links.
+
 Each brand sets its own approval rules. Strava is left out because it bars its API data from
 AI models and similar apps, and no longer supports go-between platforms such as a device hub.
 Without a hub, anyone can still import FIT, TCX or GPX files in the app, or save readings through the tools.
