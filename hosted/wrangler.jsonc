@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "switchback-garmin",
   "main": "src/index.js",
+  "workers_dev": true,
+  "preview_urls": false,
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "kv_namespaces": [{ "binding": "OAUTH_KV" }]
