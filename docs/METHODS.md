@@ -361,11 +361,11 @@ The hub receives no name or email from Switchback, only a random account number.
 
 "Try it on yourself", on the Body screen, runs a small randomised trial on one person (an n-of-1 trial). Code: `web/experiments.js` (calculations, tested in `web/tests/experiments.test.js`) and `web/experiments-ui.js` (screens).
 
-**Design.** You pick one habit and one outcome: HRV, resting heart rate, sleep hours, bedtime drift (minutes from your typical bedtime during the trial), readiness or how you feel. A trial runs 14 to 28 days. Days are dealt into "do it" and "normal" in blocks of 2 or 4, each block half and half, shuffled by a seeded random number generator (mulberry32), so the same seed always gives the same schedule. This follows the usual n-of-1 pattern of randomising the order within a pair or block ([CENT 2015](https://www.bmj.com/content/350/bmj.h1793), box 1 and item 8a). Habits whose effect may linger to the next day (alcohol) get a washout: each period is two days of the same kind, and the first day after a switch is followed but not counted. The habit happens in the day or evening, so the outcome is read from the next morning's record.
+**Design.** You pick one habit and one outcome: HRV, resting heart rate, sleep hours, bedtime drift (minutes from your typical bedtime during the trial), readiness or how you feel. A trial runs 14 to 28 days. Days are dealt into "do it" and "normal" in blocks of 2 or 4, each block half and half, shuffled by a seeded random number generator (mulberry32), so the same seed always gives the same schedule. This follows the usual n-of-1 pattern of randomising the order within a pair or block ([CENT 2015](https://www.bmj.com/content/350/bmj.h1793), box 1 and item 8a). Habits whose effect may linger to the next day (alcohol) get a washout: each period is two days of the same kind, and the first day after a switch is followed but not counted. Such a trial runs at least 21 days, and the schedule is redrawn until each kind of day keeps at least 7 counted days. The habit happens in the day or evening, so the outcome is read from the next morning's record.
 
 **What is left out.** Days marked ill, injured, holiday or travel, and days a medicine changed, on either the habit day or the next morning. Readings from a different device than the first one in the trial are also dropped, because a new device shifts readings by itself (see *Baselines*).
 
-**Test.** The effect is the difference in means between the two kinds of day, on a log scale for HRV (shown as a percent change, with geometric means), as elsewhere in Switchback. The p-value comes from a two-sided randomisation test: labels are re-dealt inside each block, keeping each block's number of "do it" days, as the schedule itself was drawn. If there are 20,000 or fewer possible schedules every one is checked (exact); otherwise 5,000 seeded shuffles give p = (hits + 1) / 5,001. Analysis is by the assigned schedule, not by what you did, so the randomisation stays intact. Adherence (days you followed the plan, of days you answered) is shown next to the result.
+**Test.** The effect is the difference in means between the two kinds of day, on a log scale for HRV (shown as a percent change, with geometric means), as elsewhere in Switchback. The p-value comes from a two-sided randomisation test: labels are re-dealt inside each block, keeping each block's number of "do it" days, as the schedule itself was drawn. In a washout trial whole two-day periods are re-dealt, not single days. If there are 20,000 or fewer possible schedules every one is checked (exact); otherwise 5,000 seeded shuffles give p = (hits + 1) / 5,001. Analysis is by the assigned schedule, not by what you did, so the randomisation stays intact. Adherence (days you followed the plan, of days you answered) is shown next to the result.
 
 **Verdict.**
 
@@ -373,7 +373,8 @@ The hub receives no name or email from Switchback, only a random account number.
 | --- | --- |
 | Too early to tell | Fewer than 6 counted mornings on either side, trial still running |
 | Clear change | At least 6 per side, p < 0.05 and adherence at least 80% (or not recorded) |
-| Maybe, run it longer | p < 0.2, or p < 0.05 with adherence under 80%, or the trial ended with fewer than 6 per side |
+| Maybe, run it longer | p < 0.2, or p < 0.05 with adherence under 80% |
+| Not enough mornings | The trial ended with fewer than 6 per side |
 | No clear change | At least 6 per side and p ≥ 0.2 at the end |
 
 Results stay hidden until the trial ends, because looking every day and stopping when it looks good inflates false alarms.

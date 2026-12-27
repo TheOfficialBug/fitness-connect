@@ -77,7 +77,7 @@ function setup(k) {
   return `<div class="panel" id="xsetup"><div class="row"><span style="color:var(--ready)">${icon(h.icon)}</span><h3>${esc(h.name)}</h3></div>${found(h)}
   <p>On do-it days: ${esc(h.short)}. On normal days: ${esc(h.normal)}. Switchback picks the days at random, in small balanced groups, so a busy week can’t land on one side.</p>
   <div class="stackv" style="gap:8px"><span class="small dim">What to measure, the next morning</span>${seg('outcome', Object.entries(X.OUTCOMES).map(([v, o]) => [v, o[0]]))}</div>
-  <div class="stackv" style="gap:8px"><span class="small dim">How long</span>${seg('days', [[14, '2 weeks'], [21, '3 weeks'], [28, '4 weeks']])}</div>
+  <div class="stackv" style="gap:8px"><span class="small dim">How long</span>${seg('days', [[14, '2 weeks'], [21, '3 weeks'], [28, '4 weeks']].filter(([v]) => !c.washout || v >= X.LIMITS.minWashoutDays))}</div>
   <label class="tick"><input type="checkbox" data-xa="wash" ${c.washout ? 'checked' : ''}> Skip the day after a switch, for habits that linger</label>
   ${calendar(x, null)}<p class="dim small">Keep the same watch or ring throughout. Days you mark ill, injured or holiday, or a medicine change, are left out.</p>
   <div class="row"><button class="main" data-xa="start">Start tomorrow</button><button data-xa="cancel">Not now</button></div></div>`;
@@ -98,11 +98,11 @@ const put = x => sb().save('experiments', x.id, x), redraw = () => { sb().render
 const A = {
   pick(e) { const k = e.dataset.k; S().xPick = S().xPick === k ? null : k; S().xDraft = null; redraw(); if (S().xPick) setTimeout(() => $('#xsetup') && $('#xsetup').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); },
   set(e) { const c = S().xDraft, f = e.dataset.f; c[f] = f === 'days' ? +e.dataset.v : e.dataset.v; redraw(); },
-  wash(e) { S().xDraft.washout = e.checked; redraw(); }, cancel() { S().xPick = null; S().xDraft = null; redraw(); },
-  start() { const c = S().xDraft, start = E.addDays(TODAY(), 1), x = X.design({ ...c, start }), id = 'x-' + start + '-' + Math.random().toString(36).slice(2, 7); put({ ...x, id, status: 'running', log: {}, created: TODAY() }); S().xPick = null; S().xDraft = null; redraw(); sb().toast('Your trial starts tomorrow. Today’s screen will say what to do.'); },
+  wash(e) { const c = S().xDraft; c.washout = e.checked; if (c.washout) c.days = Math.max(c.days, X.LIMITS.minWashoutDays); redraw(); }, cancel() { S().xPick = null; S().xDraft = null; redraw(); },
+  start() { if (running()) return sb().toast('One trial at a time. Stop the current one first.'); const c = S().xDraft, start = E.addDays(TODAY(), 1), x = X.design({ ...c, start }), id = 'x-' + start + '-' + Math.random().toString(36).slice(2, 7); put({ ...x, id, status: 'running', log: {}, created: TODAY() }); S().xPick = null; S().xDraft = null; redraw(); sb().toast('Your trial starts tomorrow. Today’s screen will say what to do.'); },
   log(e) { const x = S().experiments[e.dataset.id], d = e.dataset.d, n = +e.dataset.n, log = { ...(x.log || {}) }; if (log[d] === n) delete log[d]; else log[d] = n; put({ ...x, log }); const l = document.querySelectorAll(`[data-xline="${CSS.escape(x.id)}"]`); if (S().view === 'today') l.forEach(q => q.outerHTML = todayLine(d)); else redraw(); },
   stop(e) { const x = S().experiments[e.dataset.id]; put({ ...x, status: 'stopped' }); redraw(); sb().toast('Trial stopped', () => { put(x); redraw(); }); },
-  again(e) { const x = S().experiments[e.dataset.id]; S().xPick = x.habit; S().xDraft = { habit: x.habit, outcome: x.outcome, days: x.days, washout: x.washout, seed: (Date.now() % 1e6) + 2 }; redraw(); setTimeout(() => $('#xsetup') && $('#xsetup').scrollIntoView({ block: 'center', behavior: 'smooth' }), 30); },
+  again(e) { if (running()) return sb().toast('One trial at a time. Stop the current one first.'); const x = S().experiments[e.dataset.id]; S().xPick = x.habit; S().xDraft = { habit: x.habit, outcome: x.outcome, days: x.days, washout: x.washout, seed: (Date.now() % 1e6) + 2 }; redraw(); setTimeout(() => $('#xsetup') && $('#xsetup').scrollIntoView({ block: 'center', behavior: 'smooth' }), 30); },
   del(e) { const x = S().experiments[e.dataset.id]; sb().save('experiments', x.id, null); redraw(); sb().toast('Deleted', () => { put(x); redraw(); }); }
 };
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-xa]'); if (a && A[a.dataset.xa] && a.type !== 'checkbox') A[a.dataset.xa](a); });

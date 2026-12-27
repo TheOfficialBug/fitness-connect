@@ -28,7 +28,7 @@ const T = '2026-12-01';
   const ill = mk(12); for (let i = 0; i < 6; i++) ill.days[E.addDays(T, i)].tag = 'ill'; ill.days[E.addDays(T, 10)].med = true; const t = X.analyse(ill.x, ill.days); A(t.excluded >= 7); A.equal(t.n[0] + t.n[1], 24 - t.excluded);
   const dev = mk(12); for (let i = 15; i < 25; i++) dev.days[E.addDays(T, i)].source = 'oura'; const u = X.analyse(dev.x, dev.days); A(u.device); A(u.rows.filter(z => z.skip === 'device').length >= 9);
   const early = X.analyse(big.x, big.days, E.addDays(T, 5)); A.equal(early.verdict, 'early'); A(!early.finished);
-  A.equal(X.verdict([5, 12], .001, 1, true), 'maybe', 'too few days in one arm'); A.equal(X.verdict([5, 12], .001, 1, false), 'early'); A.equal(X.verdict([8, 8], .1, 1, true), 'maybe'); A.equal(X.verdict([8, 8], .5, 1, true), 'none'); A.equal(X.verdict([8, 8], .01, .9, true), 'clear');
+  A.equal(X.verdict([5, 12], .001, 1, true), 'thin', 'too few days in one arm'); A.equal(X.verdict([5, 12], .001, 1, false), 'early'); A.equal(X.verdict([8, 8], .1, 1, true), 'maybe'); A.equal(X.verdict([8, 8], .5, 1, true), 'none'); A.equal(X.verdict([8, 8], .01, .9, true), 'clear');
   const wd = X.design({ habit: 'alcohol', start: T, days: 24, seed: 3 }), wr = X.analyse({ ...wd, log: {} }, big.days); A(wr.rows.some(z => z.skip === 'washout')); A.equal(wr.adherence, null);
   A.equal(X.value({ [E.addDays(T, 1)]: { sleep: 7.2 } }, 'sleep', T), 7.2, 'reads the next morning');
   A.equal(X.todayFor(big.x, E.addDays(T, 3)).doIt, !!big.x.plan[3]); A.equal(X.todayFor(big.x, E.addDays(T, 40)), null);
@@ -36,5 +36,10 @@ const T = '2026-12-01';
 { // the made-up athlete has one finished and one running trial
   const days = {}, t = '2026-12-27'; for (let i = 0; i < 60; i++) days[E.addDays(t, -i)] = { hrv: 60 + (i % 5), rhr: 50, sleep: 7 + (i % 3) / 10 };
   const [a, b] = X.sampleTrials(days, t); A.equal(a.status, 'done'); A.equal(b.status, 'running'); A(X.analyse(a, days).finished); A(!X.analyse(b, days, t).finished);
+}
+{ // washout trials: whole periods are re-dealt, and every schedule can reach a result
+  const p = X.permutation([1, 2, 3, 4], [1, 1, 0, 0], [0, 0, 0, 0], 1, [0, 0, 1, 1]); A.equal(p.count, 2, 'two periods, two schedules'); A.equal(p.p, 1);
+  for (const days of [14, 21, 28]) for (let seed = 1; seed <= 300; seed++) { const x = X.design({ habit: 'alcohol', start: T, days, seed }); A(x.days >= 21);
+    for (const k of [0, 1]) A(x.plan.filter((v, i) => v === k && !X.isWashout(x, i)).length >= 6, `enough counted days at ${days}, seed ${seed}`); }
 }
 console.log('experiments ok');

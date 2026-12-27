@@ -83,7 +83,7 @@ function build({ days = {}, sessions = [], profile = {}, today, load, usual = []
 
   // lifting and finished self-tests, when those parts of the app are loaded
   out.lifts = root.ST ? root.ST.summary(sessions, today).filter(l => l.main && l.recent) : [];
-  out.trials = root.X ? Object.values(experiments).map(x => { const r = root.X.analyse(x, days, today), h = root.X.HABITS[x.habit]; return r.finished && r.verdict !== 'early' && h ? { habit: h.name, outcome: root.X.OUTCOMES[x.outcome][0], end: root.X.endOf(x), say: r.words[0] + (r.verdict === 'clear' ? (r.better ? ', for the better,' : ', for the worse,') : ''), n: r.n } : null; }).filter(Boolean).sort((a, b) => a.end < b.end ? 1 : -1).slice(0, 3) : [];
+  out.trials = root.X ? Object.values(experiments).filter(x => x && Array.isArray(x.plan) && x.status !== 'stopped').map(x => { const r = root.X.analyse(x, days, today), h = root.X.HABITS[x.habit]; return r.finished && r.verdict !== 'early' && r.verdict !== 'thin' && h ? { habit: h.name, outcome: root.X.OUTCOMES[x.outcome][0], end: root.X.endOf(x), say: r.words[0] + (r.verdict === 'clear' ? (r.better ? ', for the better,' : ', for the worse,') : ''), n: r.n } : null; }).filter(Boolean).sort((a, b) => a.end < b.end ? 1 : -1).slice(0, 3) : [];
   Object.assign(out, verdict(out)); out.questions = questions(out);
   return out;
 }

@@ -29,7 +29,7 @@ const HABITS = {
 };
 /* dir: 1 higher is better, -1 lower is better */
 const OUTCOMES = { hrv: ['HRV', 'ms', 1], rhr: ['Resting heart rate', 'bpm', -1], sleep: ['Sleep', 'h', 1], regularity: ['Bedtime drift', 'min', -1], readiness: ['Readiness', '', 1], feel: ['How you feel', '/5', 1] };
-const LIMITS = { minDays: 14, maxDays: 28, minPerArm: 6, alpha: .05, maybe: .2, adherence: .8, shuffles: 5000, exactMax: 20000 };
+const LIMITS = { minDays: 14, minWashoutDays: 21, maxDays: 28, minPerArm: 6, alpha: .05, maybe: .2, adherence: .8, shuffles: 5000, exactMax: 20000 };
 const SKIP_TAGS = ['ill', 'injured', 'holiday', 'travel'];
 
 /* ---------- design ---------- */
@@ -37,11 +37,18 @@ const SKIP_TAGS = ['ill', 'injured', 'holiday', 'travel'];
    of the same kind and the first day after a switch does not count, since the habit may still be acting. */
 function design({ habit, outcome, start, days = 20, block = 4, seed = 1, washout } = {}) {
   if (!HABITS[habit]) throw new Error('unknown habit'); outcome = outcome || HABITS[habit].outcome; if (!OUTCOMES[outcome]) throw new Error('unknown outcome');
-  days = Math.max(LIMITS.minDays, Math.min(LIMITS.maxDays, Math.round(days))); block = block === 2 ? 2 : 4; washout = washout == null ? !!HABITS[habit].washout : !!washout;
+  block = block === 2 ? 2 : 4; washout = washout == null ? !!HABITS[habit].washout : !!washout;
+  days = Math.max(washout ? LIMITS.minWashoutDays : LIMITS.minDays, Math.min(LIMITS.maxDays, Math.round(days)));
+  // A washout costs a day at each switch, so draw again until both kinds of day keep enough counted days.
+  let best = null; for (let t = 0; t < 200; t++) { const x = draw(days, block, seed + t * 1009, washout), n = counted(x); if (!best || n > best.n) best = { x, n }; if (!washout || n >= LIMITS.minPerArm + 1) break; }
+  return { habit, outcome, start, days, block, seed: best.x.seed, washout, plan: best.x.plan, blocks: best.x.blocks };
+}
+const counted = x => Math.min(...[0, 1].map(k => x.plan.filter((v, i) => v === k && !isWashout(x, i)).length));
+function draw(days, block, seed, washout) {
   const r = rng(seed), per = washout ? 2 : 1, plan = [], blocks = []; let b = 0;
   while (plan.length < days) { const half = Array(block / 2).fill(1), lab = shuffle([...half, ...half.map(() => 0)], r); for (const x of lab) for (let k = 0; k < per; k++) { plan.push(x); blocks.push(b); } b++; }
   plan.length = blocks.length = days;
-  return { habit, outcome, start, days, block, seed, washout, plan, blocks };
+  return { seed, washout, plan, blocks };
 }
 const dateOf = (x, i) => E.addDays(x.start, i), indexOf = (x, d) => E.diffDays(x.start, d), endOf = x => E.addDays(x.start, x.days - 1);
 const todayFor = (x, d) => { const i = indexOf(x, d); return i >= 0 && i < x.days ? { i, doIt: !!x.plan[i], washout: isWashout(x, i), logged: (x.log || {})[d] } : null; };
@@ -71,34 +78,37 @@ function analyse(x, days, today) {
   const log1 = x.outcome === 'hrv', f = log1 ? Math.log : v => v, use = rows.filter(r => r.v != null), A = use.filter(r => r.doIt), B = use.filter(r => !r.doIt);
   const answered = rows.filter(r => r.ok != null), adherence = answered.length ? answered.filter(r => r.ok).length / answered.length : null;
   const out = { rows, n: [A.length, B.length], adherence, answered: answered.length, elapsed: rows.length, log: log1, device, finished: !today || today > endOf(x), excluded: rows.filter(r => r.skip && r.skip !== 'no reading').length, missing: rows.filter(r => r.skip === 'no reading').length };
-  if (!A.length || !B.length) return { ...out, verdict: 'early', words: verdictWords('early') };
+  if (!A.length || !B.length) { const v = out.finished ? 'thin' : 'early'; return { ...out, verdict: v, words: verdictWords(v) }; }
   const mA = mean(A.map(r => f(r.v))), mB = mean(B.map(r => f(r.v))), diff = mA - mB;
-  const p = permutation(use.map(r => f(r.v)), use.map(r => r.doIt ? 1 : 0), use.map(r => r.block), x.seed);
+  const p = permutation(use.map(r => f(r.v)), use.map(r => r.doIt ? 1 : 0), use.map(r => r.block), x.seed, x.washout ? use.map(r => r.i >> 1) : null);
   const means = log1 ? [Math.exp(mA), Math.exp(mB)] : [mA, mB], pct = log1 ? (Math.exp(diff) - 1) * 100 : null, dir = OUTCOMES[x.outcome][2], better = diff * dir > 0;
   const v = verdict(out.n, p.p, adherence, out.finished);
   return { ...out, means, diff: log1 ? means[0] - means[1] : diff, pct, p: p.p, exact: p.exact, perms: p.count, better, verdict: v, words: verdictWords(v, better) };
 }
 /* Two-sided randomisation test on the difference in means. Labels are re-dealt within each block, keeping each block's
-   count of "do" days, which is how the schedule itself was drawn. */
-function permutation(vals, lab, blocks, seed = 1) {
+   count of "do" days, which is how the schedule itself was drawn. `units` names the days that were dealt together (the
+   two-day periods of a washout trial): they keep one label between them. */
+function permutation(vals, lab, blocks, seed = 1, units) {
   const stat = l => { let a = 0, na = 0, b = 0, nb = 0; for (let i = 0; i < vals.length; i++) if (l[i]) { a += vals[i]; na++; } else { b += vals[i]; nb++; } return na && nb ? a / na - b / nb : 0; };
-  const obs = Math.abs(stat(lab)), eps = 1e-12, groups = {}; vals.forEach((_, i) => (groups[blocks[i]] = groups[blocks[i]] || []).push(i));
-  const G = Object.values(groups).map(ix => ({ ix, k: ix.reduce((s, i) => s + lab[i], 0) })).filter(g => g.k > 0 && g.k < g.ix.length);
+  const obs = Math.abs(stat(lab)), eps = 1e-12, U = {}; vals.forEach((_, i) => { const u = units ? units[i] : i; (U[u] = U[u] || []).push(i); });
+  const groups = {}; for (const u of Object.values(U)) (groups[blocks[u[0]]] = groups[blocks[u[0]]] || []).push(u);
+  const G = Object.values(groups).map(ix => ({ ix, lab: ix.map(u => lab[u[0]]), k: ix.reduce((s, u) => s + lab[u[0]], 0) })).filter(g => g.k > 0 && g.k < g.ix.length);
+  const deal = (l, u, v) => u.forEach(i => l[i] = v);
   const choose = (n, k) => { let c = 1; for (let i = 0; i < k; i++) c = c * (n - i) / (i + 1); return Math.round(c); };
   const total = G.reduce((s, g) => s * choose(g.ix.length, g.k), 1);
   if (total <= LIMITS.exactMax) { // every possible schedule
     const l = lab.slice(), combos = g => { const o = []; const rec = (s, pick) => { if (pick.length === g.k) return o.push(pick.slice()); for (let i = s; i < g.ix.length; i++) { pick.push(g.ix[i]); rec(i + 1, pick); pick.pop(); } }; rec(0, []); return o; };
     const C = G.map(combos); let hit = 0, count = 0;
-    const walk = j => { if (j === G.length) { count++; if (Math.abs(stat(l)) >= obs - eps) hit++; return; } for (const c of C[j]) { G[j].ix.forEach(i => l[i] = 0); c.forEach(i => l[i] = 1); walk(j + 1); } G[j] && G[j].ix.forEach(i => l[i] = lab[i]); };
+    const walk = j => { if (j === G.length) { count++; if (Math.abs(stat(l)) >= obs - eps) hit++; return; } for (const c of C[j]) { G[j].ix.forEach(u => deal(l, u, 0)); c.forEach(u => deal(l, u, 1)); walk(j + 1); } };
     walk(0); return { p: hit / count, exact: true, count };
   }
   const r = rng(seed * 7919 + 13), l = lab.slice(); let hit = 0;
-  for (let s = 0; s < LIMITS.shuffles; s++) { for (const g of G) { const sh = shuffle(g.ix.map(i => lab[i]), r); g.ix.forEach((i, k) => l[i] = sh[k]); } if (Math.abs(stat(l)) >= obs - eps) hit++; }
+  for (let s = 0; s < LIMITS.shuffles; s++) { for (const g of G) { const sh = shuffle(g.lab.slice(), r); g.ix.forEach((u, k) => deal(l, u, sh[k])); } if (Math.abs(stat(l)) >= obs - eps) hit++; }
   return { p: (hit + 1) / (LIMITS.shuffles + 1), exact: false, count: LIMITS.shuffles };
 }
 function verdict(n, p, adherence, finished) {
   const enough = Math.min(...n) >= LIMITS.minPerArm;
-  if (!enough) return finished ? 'maybe' : 'early';
+  if (!enough) return finished ? 'thin' : 'early';
   if (p < LIMITS.alpha && (adherence == null || adherence >= LIMITS.adherence)) return 'clear';
   if (p < LIMITS.maybe || (p < LIMITS.alpha && adherence < LIMITS.adherence)) return 'maybe';
   return finished ? 'none' : 'early';
@@ -106,6 +116,7 @@ function verdict(n, p, adherence, finished) {
 function verdictWords(v, better) {
   return { early: ['Too early to tell', 'Keep going. Each kind of day needs at least ' + LIMITS.minPerArm + ' mornings.'],
     clear: ['Clear change', better ? 'Your numbers were better on “do it” days, more than chance would explain.' : 'Your numbers were worse on “do it” days, more than chance would explain.'],
+    thin: ['Not enough mornings', 'The trial ended with fewer than ' + LIMITS.minPerArm + ' counted mornings on one side, so it can’t say either way.'],
     maybe: ['Maybe, run it longer', 'There’s a hint of a difference, but not enough days to be sure. Another two weeks would tell you more.'],
     none: ['No clear change', 'The two kinds of day looked alike. If there is an effect, it’s smaller than your normal day-to-day swing.'] }[v];
 }
