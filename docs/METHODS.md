@@ -144,6 +144,22 @@ Each *z* is limited to 3 either way, and two signals are needed. Below 45 means 
 
 In the TemPredict study the detector was 82% sensitive but only 63% specific in the 73 people it was built on, so false alarms are normal. It also used skin temperature, which our alerts don’t. An alert says what changed and lists common causes. It never names an illness. If drinks were logged the evening before, it says so, because [alcohol raises sleeping heart rate and lowers HRV](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366) with each drink.
 
+## Sleep screen
+
+One night is drawn as stages above and heart rate variability (HRV) below, on one clock. Nights side by side show hours by stage above and that night's HRV below. The two measures keep separate scales.
+
+**Where the detail comes from.** Garmin's Personal API gives HRV readings through the night, which the helper reads for the last 30 nights. It gives stage totals but no stage timeline. The timeline comes from the sleep file (`sleep_level` messages in FIT) that you add yourself. The reader is tested on a file written with Garmin's FIT library, not yet on a file from a real watch.
+
+| Number | How it is worked out |
+|---|---|
+| Your usual | The middle value of the 28 nights before, needing at least 7 |
+| Under 7 hours | Nights below 7 hours in the last 7 days. 7 is the adult recommendation of the [American Academy of Sleep Medicine and Sleep Research Society](https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/) |
+| HRV by stage | Mean of the readings that fall inside each stage that night |
+| Longer or shorter nights, later or earlier bedtimes, more or less time awake | The last 90 nights from one device, split at the middle value, with at least 10 on each side |
+| "Clear" | A permutation test (4,000 shuffles) gives p below 0.05 / 3, and the gap is at least 1 ms. These limits are ours |
+
+**Limits.** Watches partly use heart rhythm to estimate stages, so a link between HRV and stages is partly built in. Stage estimates are rough (see "How far to trust each reading"). Comparisons show what went together, not what caused what. Deep and REM hours are left out of the comparisons for the first reason.
+
 ## Sleep regularity
 
 Regularity is the chance of being in the same state, asleep or awake, at the same clock time on two days in a row. *Grade: Strong for the idea, moderate for our version.*

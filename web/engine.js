@@ -249,7 +249,7 @@ const gap = (a, b) => { const g = Math.abs(a - b); return Math.min(g, 7 - g); };
 /* ---------- file import ---------- */
 function parseFit(buf) {
   const v = new DataView(buf); if (buf.byteLength < 14 || v.getUint32(8, false) !== 0x2e464954) throw new Error('That isn’t a valid FIT file');
-  let o = v.getUint8(0); const end = Math.min(buf.byteLength, o + v.getUint32(4, true)), defs = {}, pts = []; let sport = null, last = 0;
+  let o = v.getUint8(0); const end = Math.min(buf.byteLength, o + v.getUint32(4, true)), defs = {}, pts = [], levels = []; let sport = null, last = 0;
   const SP = { 1: 'run', 2: 'ride', 5: 'swim', 10: 'strength', 4: 'strength', 11: 'run', 17: 'run' };
   while (o < end) {
     const h = v.getUint8(o++); let id, ts = null;
@@ -267,8 +267,10 @@ function parseFit(buf) {
     for (const [k, sz] of d.f) { if (o + sz > buf.byteLength) { o = end; break; } if (sz === 1) { const x = v.getUint8(o); if (x !== 255) r[k] = x; } else if (sz === 2) { const x = v.getUint16(o, d.le); if (x !== 65535) r[k] = x; } else if (sz === 4) { const x = v.getUint32(o, d.le); if (x !== 4294967295) r[k] = x; } o += sz; }
     o += d.dev; if (r[253]) last = r[253];
     if (d.g === 20) { const t = r[253] || ts || last, sp = r[73] ?? r[6], al = r[78] ?? r[2]; pts.push({ t, hr: r[3], w: r[7], dist: r[5] == null ? null : r[5] / 100, v: sp == null ? null : sp / 1000, alt: al == null ? null : al / 5 - 500 }); }
+    else if (d.g === 275 && r[0] != null) levels.push([new Date(((r[253] || ts || last) + 631065600) * 1000), r[0]]); // sleep_level
     else if (d.g === 18 && r[5] != null) sport = SP[r[5]] || sport;
   }
+  if (pts.length < 2 && levels.length > 1) return { sleep: levels };
   if (pts.length < 2) throw new Error('That file has no recorded points'); return { pts, sport, start: new Date((pts[0].t + 631065600) * 1000) };
 }
 function parseXml(text) {

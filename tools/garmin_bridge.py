@@ -140,6 +140,21 @@ def sync(start, end):
         for x in (get(f"/hrv-service/hrv/daily/{s}/{e}") or {}).get("hrvSummaries") or []:
             put(days, x.get("calendarDate"), hrv=x.get("lastNightAvg"))
 
+    def nights(s, e):
+        # One request a night, so only the last 30 nights: HRV readings through the night.
+        first = max(dt.date.fromisoformat(s), dt.date.today() - dt.timedelta(days=29))
+        last = dt.date.fromisoformat(e)
+        while first <= last:
+            d = first.isoformat()
+            midnight = dt.datetime.combine(first, dt.time())
+            out = []
+            for x in (get(f"/hrv-service/hrv/{d}") or {}).get("hrvReadings") or []:
+                v, at = x.get("hrvValue"), str(x.get("readingTimeLocal") or "")[:19]
+                if v and at:
+                    out.append([round((dt.datetime.fromisoformat(at) - midnight).total_seconds() / 60), v])
+            put(days, d, hrvn=out or None)
+            first += dt.timedelta(days=1)
+
     def daily(s, e):
         for x in (get("/usersummary-service/v2/dailysummaries", {"startDate": s, "endDate": e}) or {}).get("data") or []:
             stress = dig(x, "stress", "avgLevel")
@@ -167,7 +182,7 @@ def sync(start, end):
     d = a
     while d <= b:  # four-week pieces keep each request small
         e = min(b, d + dt.timedelta(days=27))
-        for name, fn in (("Sleep", sleep), ("HRV", hrv), ("Daily summary", daily), ("VO2 max", vo2)):
+        for name, fn in (("Sleep", sleep), ("HRV", hrv), ("Overnight HRV", nights), ("Daily summary", daily), ("VO2 max", vo2)):
             part(name, lambda fn=fn, s=d.isoformat(), t=e.isoformat(): fn(s, t))
         d = e + dt.timedelta(days=1)
     part("Activities", acts)

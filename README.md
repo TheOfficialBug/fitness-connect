@@ -29,6 +29,7 @@ Things the web app does beyond a dashboard:
 - **Try it on yourself:** a randomised trial of one habit on your own readings, with an honest verdict.
 - **Strength over the years:** log sets and see your estimated one-rep max trend.
 - **For your coach:** a private one-page summary you can print.
+- **Sleep:** stages and overnight HRV on one clock, every night in a log, and what your HRV tends to go with.
 
 ## Try it in two minutes
 
