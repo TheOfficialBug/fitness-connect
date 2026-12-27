@@ -35,7 +35,7 @@ function signal(days, k, from, today) {
   return { k, pts, n: pts.filter(p => p.v != null).length, n7: w7.length, m7, band, state, baseN: b.n, med: b.med || null };
 }
 
-function build({ days = {}, sessions = [], profile = {}, today, load, usual = [] }) {
+function build({ days = {}, sessions = [], profile = {}, today, load, usual = [], experiments = {} }) {
   load = load || (s => E.sessionLoad(s, profile).load);
   const ago = n => E.addDays(today, -n), from = ago(27), next = E.addDays(today, 7), out = { today, from, to: today, next };
   out.week = volume(sessions, ago(6), today, load); out.month = volume(sessions, from, today, load);
@@ -81,6 +81,9 @@ function build({ days = {}, sessions = [], profile = {}, today, load, usual = []
   const ss = sessions.filter(s => s.kind === 'done' && s.date >= from && s.date <= today), gar = ss.filter(s => s.garminId).length;
   out.sources = { health: Object.entries(src).map(([name, n]) => ({ name, n })), garmin: gar, other: ss.length - gar };
 
+  // lifting and finished self-tests, when those parts of the app are loaded
+  out.lifts = root.ST ? root.ST.summary(sessions, today).filter(l => l.main && l.recent) : [];
+  out.trials = root.X ? Object.values(experiments).map(x => { const r = root.X.analyse(x, days, today), h = root.X.HABITS[x.habit]; return r.finished && r.verdict !== 'early' && h ? { habit: h.name, outcome: root.X.OUTCOMES[x.outcome][0], end: root.X.endOf(x), say: r.words[0] + (r.verdict === 'clear' ? (r.better ? ', for the better,' : ', for the worse,') : ''), n: r.n } : null; }).filter(Boolean).sort((a, b) => a.end < b.end ? 1 : -1).slice(0, 3) : [];
   Object.assign(out, verdict(out)); out.questions = questions(out);
   return out;
 }
@@ -176,6 +179,7 @@ ${o.sleep.n ? `<p class="tr-sub">Sleep: ${o.sleep.short} of the last ${o.sleep.n
 <div class="tr-ch tr-gap"><h3>Long-run step-up guard</h3>${tag('guard')}</div><p class="tr-sub">${o.guard ? `Longest run in 30 days ${f1(o.guard.longest)} km, so keep the next under ${f1(o.guard.limit)} km.${o.guard.over.length ? ` <b class="tr-above">${o.guard.over.length} planned ${o.guard.over.length === 1 ? 'run goes' : 'runs go'} over.</b>` : ''}` : 'Fewer than 3 runs in 30 days, so there’s nothing to judge.'}</p></div>
 <div class="tr-blk"><div class="tr-ch"><h2>Warning signs</h2></div>${o.alerts.length ? `<ul class="tr-al">${o.alerts.map(a => `<li class="tr-${a.level}"><b>${esc(a.title)}</b> ${esc(a.text)}</li>`).join('')}</ul>` : '<p class="tr-none">None from the app’s checks.</p>'}
 <div class="tr-ch tr-gap"><h2>Notes and tags</h2>${tag('notes')}</div>${o.feel7 != null ? `<p class="tr-fig2">Felt ${f1(o.feel7)} out of 5 on average this week</p>` : ''}${o.notes.length ? `<ul class="tr-notes">${o.notes.slice(0, 10).map(n => `<li><b>${dow(n.d)} ${fd(n.d)}</b> ${esc(n.tags.join(', '))}${n.note ? `${n.tags.length ? '. ' : ''}<q>${esc(n.note)}</q>` : ''}</li>`).join('')}</ul>${o.notes.length > 10 ? `<p class="tr-sub">${o.notes.length - 10} older entries not shown.</p>` : ''}` : '<p class="tr-none">No notes or tags.</p>'}</div></section>
+${o.lifts.length || o.trials.length ? `<section class="tr-grid tr-g3">${o.lifts.length ? `<div class="tr-blk"><div class="tr-ch"><h2>Main lifts</h2><span class="tr-trust">Estimate</span></div><table class="tr-tab"><thead><tr><th>Lift</th><th>One-rep max, 8 weeks</th><th>Of best</th><th>A year</th></tr></thead><tbody>${o.lifts.map(l => `<tr><td>${esc(l.ex)}</td><td>${f0(l.recent.v)} kg</td><td>${f0(l.ofBest * 100)}%</td><td>${l.trend.perYear == null ? '–' : sign(l.trend.perYear * 100) + '%'}</td></tr>`).join('')}</tbody></table></div>` : ''}${o.trials.length ? `<div class="tr-blk"><div class="tr-ch"><h2>Their own habit tests</h2><span class="tr-trust">One person</span></div><ul class="tr-notes">${o.trials.map(t => `<li><b>${esc(t.habit)}</b> ${esc(t.say)} in ${esc(t.outcome)}, ${t.n[0]} and ${t.n[1]} mornings, ended ${fd(t.end)}</li>`).join('')}</ul></div>` : ''}</section>` : ''}
 <section class="tr-q"><h2>Questions to ask the athlete</h2><ol>${o.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol></section>
 <div class="tr-foot"><p><b>Data.</b> ${dateRange}. Health readings: ${o.sources.health.length ? o.sources.health.map(s => `${esc(s.name)} (${s.n} of 28 days)`).join(', ') : 'none'}. Sessions: ${o.sources.garmin ? `${o.sources.garmin} from Garmin, ` : ''}${o.sources.other} logged or imported. Made ${fd(o.today)} ${o.today.slice(0, 4)} by Switchback, on the athlete’s device.</p>
 <p><b>How this is chosen.</b> “Check in first” if they marked illness or injury in the last 3 days, a serious alert fired, several signals moved together, or there’s too little data. Otherwise “Ease off this week” if any of these holds: HRV low 4 of 5 nights, resting heart rate above normal, under 6 h sleep, freshness below −30, readiness under 50, a week or plan 50% above a usual week, a planned run over the guard, or another warning alert. Otherwise “Good to train as planned”.</p>
@@ -211,9 +215,10 @@ const CSS = `.tr{--t-r:22px 22px 22px 5px;display:grid;gap:16px;max-width:1080px
 @media print{
 :root{--bg:#fff;--panel:#fff;--ink:#000;--dim:#3a3a3a;--line:#c8c8c8;--soft:#e4e4e4;--edge:#777;--ready:#000;--load:#000;--run:#000;--ride:#555;--swim:#999;--strength:#333;--other:#bbb}
 @page{size:A4;margin:0}
+.tr-blk .tr-tab td,.tr-blk .tr-tab th{padding-block:1px!important}.tr-blk .tr-notes{display:block;columns:2;column-gap:10px}.tr-cell .tr-sub{font-size:7.5pt}
 html{color-scheme:light}html,body{background:#fff!important;color:#000!important;font-size:10.5pt;overflow:visible!important}
 body>header,#nav,#note,footer,#toast,#tip,.sub,.trbar,dialog{display:none!important}main,.wrap{padding:0!important;max-width:none!important}
-.tr-gap{margin-top:6px}.tr{padding:8mm 12mm;gap:7px;max-width:none;font-size:9.5pt;box-decoration-break:clone;-webkit-box-decoration-break:clone}.tr-blk,.tr-mult,.tr-q{gap:6px}.tr-tab th,.tr-tab td{padding-block:3px}.tr-trio .tr-fig,.tr-vols .tr-fig{font-size:14pt}.tr h1{font-size:20pt}.tr h2{font-size:11pt}.tr-top h2{font-size:16pt}.tr-top{gap:4px}
+.tr-gap{margin-top:3px}.tr{padding:8mm 11mm;gap:6px;line-height:1.3;max-width:none;font-size:9.5pt;box-decoration-break:clone;-webkit-box-decoration-break:clone}.tr-blk,.tr-mult,.tr-q{gap:6px}.tr-tab th,.tr-tab td{padding-block:3px}.tr-trio .tr-fig,.tr-vols .tr-fig{font-size:14pt}.tr h1{font-size:20pt}.tr h2{font-size:11pt}.tr-top h2{font-size:16pt}.tr-top{gap:4px}
 .tr-top,.tr-blk,.tr-mult,.tr-q{padding:0!important;border-radius:0;background:none}.tr-top{border-inline-start:5px solid #000;padding-inline-start:12px!important}.tr-top ul{font-size:10pt}
 .tr-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px}.tr-cells{grid-template-columns:repeat(4,minmax(0,1fr))!important}.tr-vols{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .tr-fig{font-size:16pt}.tr-cell .tr-fig{font-size:14pt}.tr-spark{height:38px}.tr-sub,.tr-none,.tr-tab,.tr-al,.tr-notes{font-size:8.5pt}.tr-q ol{font-size:9.5pt}.tr-foot{font-size:7.5pt}

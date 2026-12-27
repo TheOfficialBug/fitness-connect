@@ -305,6 +305,8 @@ The app shows this beside every signal, because most apps show estimates as if t
 
 A one-page summary for a coach, built by `web/trainer.js` from the same numbers as the rest of the app. It stays on the athlete’s device: they open it, print it or download it as a page with no scripts and no links out. Grade: Ours.
 
+When there is data for them, the page also shows the main lifts (the estimates from the strength section) and up to three finished habit trials with their verdicts.
+
 The top line is picked by fixed rules, and the page lists the ones that fired:
 
 | Top line | When |

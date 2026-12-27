@@ -23,6 +23,13 @@ formula is published in [docs/METHODS.md](docs/METHODS.md), with its source and 
 | `research/` | The research behind the app, with sources, evidence grades and fact-checks |
 | `docs/METHODS.md` | Formulas, evidence and limits |
 
+Things the web app does beyond a dashboard:
+
+- **Fitness runway:** where your VO₂ max is heading with age, and which everyday tasks it keeps within reach.
+- **Try it on yourself:** a randomised trial of one habit on your own readings, with an honest verdict.
+- **Strength over the years:** log sets and see your estimated one-rep max trend.
+- **For your coach:** a private one-page summary you can print.
+
 ## Try it in two minutes
 
 You need [Rust](https://rustup.rs).

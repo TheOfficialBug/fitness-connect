@@ -99,7 +99,7 @@ confirm that with Withings. AI rules: not confirmed.
 **Strava.** The API agreement dated 1 June 2026 lets an app show a person's data only to that person, and ties each
 token to one application. [API agreement](https://www.strava.com/legal/api). Rules on AI and go-between platforms sit in a separate
 [API policy](https://www.strava.com/legal/api_policy), which we couldn't open in full. Strava's own announcement and press
-reports say both are restricted: see [METHODS.md](METHODS.md). Switchback never offers or imports Strava, even if the hub has it.
+reports say both are restricted: see [METHODS.md](METHODS.md). Switchback never connects to Strava and never takes Strava data from the hub. Activity files you export yourself (FIT, TCX or GPX) can be imported in the web app.
 
 ## Without a hub
 
