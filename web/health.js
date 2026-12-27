@@ -78,14 +78,14 @@ function runGuide(sessions, date, planned) {
   if (r.length < 3) return null; const longest = Math.max(...r); return { longest, limit: longest * 1.1 };
 }
 /* ---------- alerts ---------- */
-function alerts(days, sessions, profile, today, load) {
+function alerts(days, sessions, profile, today, load, usual = []) { // usual: signals cycle.js found normal for this part of the cycle
   const out = [], add = (level, title, text) => out.push({ level, title, text }), R = {}; for (const k in METRICS) R[k] = reading(days, k, today);
   const ago = n => E.addDays(today, -n), f1 = v => (+v).toFixed(1);
-  const sick = [['hrv', -1, 'HRV is low'], ['rhr', 1, 'resting heart rate is up'], ['resp', 1, 'breathing is faster'], ['spo2', -1, 'blood oxygen is down']].filter(([k, d]) => R[k] && R[k].z != null && R[k].z * d > 1.5 && R[k].date >= ago(1));
+  const sick = [['hrv', -1, 'HRV is low'], ['rhr', 1, 'resting heart rate is up'], ['resp', 1, 'breathing is faster'], ['spo2', -1, 'blood oxygen is down']].filter(([k, d]) => !usual.includes(k) && R[k] && R[k].z != null && R[k].z * d > 1.5 && R[k].date >= ago(1));
   if (sick.length >= 2) add(sick.length > 2 ? 'high' : 'watch', 'Several signals moved together', 'Your ' + sick.map(s => s[2]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', all against your own normal. ' + (num((days[ago(1)] || {}).drinks) > 0 ? 'You logged drinks yesterday, which often does this and can linger. If you feel unwell, treat it as more than that.' : 'This can come before an illness, and also after alcohol, a hot room, travel or hard training.') + ' Go easy today.');
   else for (const [k, d, t] of sick) if (Math.abs(R[k].z) > 2.5) add('watch', 'Your ' + t, `${f1(R[k].v)} ${METRICS[k][1]} against a usual ${f1(R[k].m)}. One reading alone often settles by the next day.`);
   const low = [0, 1, 2, 3, 4].map(i => { const v = num(days[ago(i)] && days[ago(i)].hrv), b = baseline(days, 'hrv', ago(i)); return v != null && b.m != null ? b.z(v) < -1 : null; }).filter(x => x != null);
-  if (low.length >= 4 && low.filter(Boolean).length >= 4) add('watch', 'HRV has been low for days', 'At least four of your last five nights sat below your usual range. Look at sleep, stress and training load together.');
+  if (!usual.includes('hrv') && low.length >= 4 && low.filter(Boolean).length >= 4) add('watch', 'HRV has been low for days', 'At least four of your last five nights sat below your usual range. Look at sleep, stress and training load together.');
   const ox = vals(days, 'spo2', ago(6), today); if (ox.filter(v => v < 90).length >= 2) add('high', 'Low overnight oxygen on several nights', 'At least two nights this week averaged under 90%. A loose watch and altitude both cause this, and wrist sensors aren’t medical devices. If it keeps happening, or you feel breathless, talk to a clinician.');
   if (R.rhr && R.rhr.v >= 100) add('high', 'Resting heart rate is over 100', 'If you’re at rest and this continues, contact a clinician. Get urgent help for chest pain, fainting or trouble breathing.');
   const sl = vals(days, 'sleep', ago(6), today); if (sl.length >= 5 && mean(sl) < 6) add('watch', 'Short on sleep this week', `You’ve averaged ${f1(mean(sl))} hours. An earlier night will do more for you than another hard session.`);
