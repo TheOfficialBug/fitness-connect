@@ -20,6 +20,7 @@ formula is published in [docs/METHODS.md](docs/METHODS.md), with its source and 
 | `crates/server/src/evidence.json` | The research findings Claude can look up and cite |
 | `tools/garmin_bridge.py` | Syncs your own Garmin to the web app with Garmin's personal key |
 | `design` | The design system: colors, type, components and rules |
+| `research/` | The research behind the app, with sources, evidence grades and fact-checks |
 | `docs/METHODS.md` | Formulas, evidence and limits |
 
 ## Try it in two minutes
@@ -75,4 +76,6 @@ Switchback is for education and fitness. It isn't a medical device and doesn't d
 ## License
 
 [MIT](LICENSE), except the Lexend typeface, which has [its own open license](design/fonts/OFL.txt). `web/motion.js` is adapted from
-[Scrolltide Components](https://github.com/scrolltide/components-skill), also MIT. Brand names belong to their owners, and none of them endorse this project.
+[Scrolltide Components](https://github.com/scrolltide/components-skill) and
+[Magic UI](https://github.com/magicuidesign/magicui), also MIT. Please don't add code from libraries that restrict
+redistribution, such as React Bits. Brand names belong to their owners, and none of them endorse this project.

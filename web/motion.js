@@ -1,9 +1,12 @@
 /* Motion: headlines that rise, cards that tilt, a liquid button, a snapping rail and drifting dust.
    Adapted to plain JavaScript from Scrolltide Components, https://github.com/scrolltide/components-skill
+   The dock effect in the navigation, the light sweep and the border beam are adapted from Magic UI,
+   https://github.com/magicuidesign/magicui. The gliding pill, the 3D number and everything else are Switchback's own.
 
 MIT License
 
 Copyright (c) 2026 Scrolltide
+Copyright (c) Magic UI
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -126,7 +129,49 @@ function dust(cv) {
   new ResizeObserver(seed).observe(cv); box.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; l.wake(); }); box.addEventListener('pointerleave', () => { px = py = -1e4; l.wake(); });
 }
 
+/* ---------- navigation: a pill that stretches as it travels, and can be dragged ---------- */
+let glide = null;
+function nav(root, tabs, current) {
+  if (!glide) {
+    root.innerHTML = '<i class="pill" aria-hidden="true"></i>' + tabs.map(([k, t, d]) => `<a href="#${k}" data-k="${k}" draggable="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></a>`).join('');
+    const pill = root.firstChild, links = [...root.querySelectorAll('a')], L = new Spring(0, [260, 27], .05), R = new Spring(0, [260, 27], .05), icons = links.map(() => new Spring(1, [190, 18], .002)), y = { t: 0, h: 0 }; let d = null, on = null;
+    const paint = () => { pill.style.transform = `translate(${L.value.toFixed(2)}px,${y.t}px)`; pill.style.width = Math.max(24, R.value - L.value).toFixed(2) + 'px'; pill.style.height = y.h + 'px'; links.forEach((a, i) => a.firstChild.style.scale = icons[i].value.toFixed(3)); };
+    const l = loop(root, dt => { const m = stepAll([L, R, ...icons], dt); paint(); return m || !!d; }), near = x => links.reduce((b, a) => Math.abs(a.offsetLeft + a.offsetWidth / 2 - x) < Math.abs(b.offsetLeft + b.offsetWidth / 2 - x) ? a : b);
+    const to = (a, jump) => { on = a; links.forEach(q => q.classList.toggle('lit', q === a)); pill.hidden = !a; if (!a) return; const right = a.offsetLeft > L.target; [L.k, L.c] = right ? [150, 22] : [330, 31]; [R.k, R.c] = right ? [330, 31] : [150, 22]; L.target = a.offsetLeft; R.target = a.offsetLeft + a.offsetWidth; y.t = a.offsetTop; y.h = a.offsetHeight; if (jump || calm.matches) { L.jump(); R.jump(); paint(); } l.wake(); };
+    new ResizeObserver(() => on && to(on, true)).observe(root); document.fonts && document.fonts.ready.then(() => on && to(on, true));
+    root.addEventListener('dragstart', e => e.preventDefault());
+    root.addEventListener('pointermove', e => {
+      const x = e.clientX - root.getBoundingClientRect().left;
+      if (d && d.id === e.pointerId) { if (!d.moved) { if (Math.abs(e.clientX - d.x) < 9) return; d.moved = true; root.setPointerCapture(e.pointerId); root.classList.add('held'); } const w = d.w * 1.06, c = Math.max(w / 2, Math.min(root.clientWidth - w / 2, x)); L.value = L.target = c - w / 2; R.value = R.target = c + w / 2; const a = near(c); if (a !== d.over) { d.over = a; links.forEach(q => q.classList.toggle('lit', q === a)); navigator.vibrate && e.pointerType !== 'mouse' && navigator.vibrate(8); } return l.wake(); }
+      if (e.pointerType === 'mouse' && hover.matches && !calm.matches) { links.forEach((a, i) => { const g = Math.abs(x - a.offsetLeft - a.offsetWidth / 2); icons[i].target = 1 + .34 * Math.max(0, 1 - g / 120); }); l.wake(); }
+    });
+    root.addEventListener('pointerleave', () => { icons.forEach(s => s.target = 1); l.wake(); });
+    root.addEventListener('pointerdown', e => { if (!e.button && e.target.closest('a')) d = { id: e.pointerId, x: e.clientX, w: on ? on.offsetWidth : 60, over: on }; });
+    const up = e => { if (!d || d.id !== e.pointerId) return; const was = d; d = null; root.classList.remove('held'); if (!was.moved) return; const eat = c => { c.preventDefault(); c.stopPropagation(); }; root.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', eat, { capture: true })); const a = e.type === 'pointerup' ? was.over : on; if (a && a !== on) location.hash = a.dataset.k; else to(on); };
+    root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); glide = { links, to, get held() { return d && d.moved; } };
+  }
+  const a = glide.links.find(q => q.dataset.k === current) || null, first = !root.dataset.at; if (root.dataset.at === (current || '-')) return; root.dataset.at = current || '-';
+  glide.links.forEach(q => q.toggleAttribute('aria-current', q === a)); if (a) a.setAttribute('aria-current', 'page'); if (!glide.held) glide.to(a, first);
+}
+/* a new screen slides in from the side you're heading to */
+function slide(el, dir) { if (!calm.matches && el.animate) el.animate([{ opacity: 0, translate: `${dir * 34}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+
+/* ---------- a number on 3D drums: each digit rolls the short way to its new place ---------- */
+function drums(el, text) {
+  el.dataset.t = text; el.setAttribute('role', 'img'); el.setAttribute('aria-label', text); if (calm.matches) { el.textContent = text; el._d = null; return; }
+  let D = el._d; const shape = text.replace(/\d/g, '0');
+  if (!D || D.shape !== shape || !D.box.isConnected) {
+    const old = D && D.box.isConnected ? D.S.map(s => s.value) : null, box = document.createElement('span'); box.className = 'drums'; box.setAttribute('aria-hidden', 'true'); D = el._d = { shape, box, S: [], rx: new Spring(0, [120, 16]), ry: new Spring(0, [120, 16]) };
+    const wheels = []; for (const ch of text) { const s = document.createElement('span'); if (/\d/.test(ch)) { s.className = 'drum'; const w = document.createElement('span'); w.className = 'wheel'; for (let i = 0; i < 10; i++) { const f = document.createElement('span'); f.className = 'face'; f.style.transform = `rotateX(${-36 * i}deg) translateZ(1.539em)`; f.innerHTML = `<i>${i}</i><i>${i}</i>`; w.append(f); } s.append(w); wheels.push(w); D.S.push(new Spring(0, [95 - 14 * D.S.length, 15], .002)); } else { s.className = 'still'; s.innerHTML = `<i>${ch}</i>`; } box.append(s); }
+    [...text.replace(/\D/g, '')].forEach((c, i) => D.S[i].jump(old && old.length === wheels.length ? old[i] : +c - 7 - 3 * i)); el.replaceChildren(box);
+    D.loop = loop(box, dt => { const on = stepAll([...D.S, D.rx, D.ry], dt); wheels.forEach((w, i) => w.style.transform = `translateZ(-1.539em) rotateX(${(36 * D.S[i].value).toFixed(2)}deg)`); box.style.transform = `rotateX(${D.rx.value.toFixed(2)}deg) rotateY(${D.ry.value.toFixed(2)}deg)`; return on; });
+    const area = el.closest('.orb') || el; if (!area._lean) { area._lean = true; area.addEventListener('pointermove', e => { const q = el._d; if (!q || e.pointerType !== 'mouse') return; const r = area.getBoundingClientRect(); q.ry.target = ((e.clientX - r.left) / r.width - .5) * 44; q.rx.target = (.5 - (e.clientY - r.top) / r.height) * 34; q.loop.wake(); }); area.addEventListener('pointerleave', () => { const q = el._d; if (q) { q.rx.target = q.ry.target = 0; q.loop.wake(); } }); }
+  }
+  let moved = false; [...text.replace(/\D/g, '')].forEach((c, i) => { const s = D.S[i], now = Math.round(s.target), diff = ((+c - now) % 10 + 15) % 10 - 5; if (diff) moved = true; s.target = now + diff; }); D.loop.wake();
+  if (moved) { D.box.classList.remove('sweep'); void D.box.offsetWidth; D.box.classList.add('sweep'); }
+}
+
 /* Starts anything new on the page. Safe to call after every redraw. */
 const seen = new WeakSet(), each = (q, f) => document.querySelectorAll(q).forEach(el => { if (!seen.has(el)) { seen.add(el); f(el); } });
-window.Motion = { rise, mount() { each('.rail', rail); each('canvas.dust', dust); } };
+window.Motion = { rise, nav, slide, drums, mount() { each('.rail', rail); each('canvas.dust', dust); } };
 }

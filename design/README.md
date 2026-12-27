@@ -60,7 +60,17 @@ Lexend for everything, from `fonts/Lexend.woff2` (open license, in `fonts/OFL.tx
 
 Motion answers the person or shows a change. Legs fill, points travel and numbers count to their new value, in 0.7 seconds or less.
 
-The corona and the faint dust above the mountain are the only things that move by themselves. Cards lean towards the mouse, main buttons ripple like liquid and headlines rise once, all adapted from [Scrolltide Components](https://github.com/scrolltide/components-skill) (MIT). When someone prefers reduced motion, everything appears where it ends up.
+The corona and the faint dust above the mountain are the only things that move by themselves. Cards lean towards the mouse, main buttons ripple like liquid and headlines rise once, all adapted from [Scrolltide Components](https://github.com/scrolltide/components-skill) (MIT).
+
+The navigation pill stretches towards the next tab and can be dragged. New screens slide in from the side you're heading to. The body age rolls on 3D drums. Its light sweep, the dock effect and the beam around an important card are adapted from [Magic UI](https://github.com/magicuidesign/magicui) (MIT).
+
+## Glass
+
+Use glass only where something moves underneath: the header, the phone navigation, sheets, dialogs and the body age insights. It is always tinted dark enough for `ink` and `ink-soft` to stay readable, and falls back to `surface`.
+
+## The month
+
+Each week is a mountain range and each day a peak. Height is training load, the snowcap is the sport, and a dashed outline is a plan. Drag across days to add them up. When someone prefers reduced motion, everything appears where it ends up.
 
 ## Icons and logo
 
