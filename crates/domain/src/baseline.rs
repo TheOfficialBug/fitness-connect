@@ -37,7 +37,16 @@ pub enum State {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Baseline {
     pub usual: f64,
-    pub spread: f64,
+    centre: f64,
+    spread: f64,
+    log: bool,
+}
+
+impl Baseline {
+    /// Distance from usual, in the person's own standard deviations.
+    pub fn deviation(&self, value: f64) -> f64 {
+        ((if self.log { value.ln() } else { value }) - self.centre) / self.spread
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, JsonSchema)]
@@ -98,10 +107,15 @@ impl Signal {
         }
     }
 
+    /// HRV is compared on a log scale, which is how sports science handles its lopsided spread.
+    fn is_log(self) -> bool {
+        self == Self::Hrv
+    }
+
     /// The smallest spread worth reacting to, so a very steady person isn't flagged for noise.
     fn min_spread(self) -> f64 {
         match self {
-            Self::Hrv => 3.0,
+            Self::Hrv => 0.06, // on the log scale, about 6 %
             Self::RestingHr => 1.5,
             Self::Sleep => 0.4,
             Self::Spo2 => 1.0,
@@ -130,21 +144,32 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
     }
 }
 
+/// The last day a medicine changed in the six weeks up to and including `date`.
+pub fn medicine_changed(days: &History, date: NaiveDate) -> Option<NaiveDate> {
+    days.range(date - Days::new(WINDOW_DAYS)..=date)
+        .rev()
+        .find(|(_, d)| d.medicine_change == Some(true))
+        .map(|(day, _)| *day)
+}
+
 /// The person's normal over the six weeks before `date`, or `None` until there are 14 days.
 pub fn baseline(days: &History, signal: Signal, date: NaiveDate) -> Option<Baseline> {
-    // Brands measure differently, so a new device starts a new baseline.
+    // Brands measure differently and medicines shift readings, so either one starts a new baseline.
     let source = days.get(&date).and_then(|d| d.source.as_deref());
+    let from = medicine_changed(days, date).unwrap_or(date - Days::new(WINDOW_DAYS));
     let v: Vec<f64> = days
-        .range(date - Days::new(WINDOW_DAYS)..date)
+        .range(from..date)
         .filter(|(_, d)| d.source.as_deref() == source)
         .filter_map(|(_, d)| signal.of(d))
+        .map(|x| if signal.is_log() { x.ln() } else { x })
         .collect();
     if v.len() < MIN_DAYS {
         return None;
     }
-    let usual = median(v.clone())?;
-    let mad = median(v.into_iter().map(|x| (x - usual).abs()).collect())?;
-    Some(Baseline { usual, spread: (MAD_TO_SD * mad).max(signal.min_spread()) })
+    let centre = median(v.clone())?;
+    let mad = median(v.into_iter().map(|x| (x - centre).abs()).collect())?;
+    let usual = if signal.is_log() { centre.exp() } else { centre };
+    Some(Baseline { usual, centre, spread: (MAD_TO_SD * mad).max(signal.min_spread()), log: signal.is_log() })
 }
 
 /// The newest reading from the last three days.
@@ -154,7 +179,7 @@ pub fn reading(days: &History, signal: Signal, today: NaiveDate) -> Option<Readi
         days.get(&d).and_then(|r| signal.of(r)).map(|v| (d, v))
     })?;
     let base = baseline(days, signal, date);
-    let deviation = base.map(|b| (value - b.usual) / b.spread);
+    let deviation = base.map(|b| b.deviation(value));
     let state = match deviation {
         None => State::Learning,
         Some(z) if z.abs() <= NORMAL_WIDTH => State::Normal,

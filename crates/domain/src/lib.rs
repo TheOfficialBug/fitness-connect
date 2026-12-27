@@ -7,6 +7,7 @@ pub mod body_age;
 pub mod load;
 pub mod model;
 pub mod readiness;
+pub mod runs;
 pub mod sleep;
 pub mod workout;
 

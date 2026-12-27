@@ -2,6 +2,7 @@
 
 mod body;
 mod devices;
+mod evidence;
 mod record;
 mod training;
 
@@ -40,7 +41,11 @@ impl Switchback {
         Self {
             repo,
             hub,
-            tool_router: Self::body_tools() + Self::device_tools() + Self::training_tools() + Self::record_tools(),
+            tool_router: Self::body_tools()
+                + Self::device_tools()
+                + Self::evidence_tools()
+                + Self::training_tools()
+                + Self::record_tools(),
         }
     }
 }
@@ -54,7 +59,10 @@ impl ServerHandler for Switchback {
                 "Switchback holds the signed-in person's training and health log. Start with get_day for how they are \
                  today. Judge readings against their own usual values, never a population average, and say when data is \
                  thin. Use list_devices and connect_device to link a watch, ring or app. Confirm before saving, changing or deleting anything. Body age and readiness are motivational \
-                 estimates: don't diagnose, and point worrying symptoms to a clinician.",
+                 estimates: don't diagnose, and point worrying symptoms to a clinician. Before explaining why something \
+                 matters, use look_up_evidence and share its link. Trust a week's trend over one night. Chest pain, \
+                 fainting or sudden breathlessness means emergency care, whatever the numbers say. Don't plan food \
+                 from watch calories, and don't push perfect scores.",
             )
     }
 }

@@ -60,7 +60,7 @@ Lexend for everything, from `fonts/Lexend.woff2` (open license, in `fonts/OFL.tx
 
 Motion answers the person or shows a change. Legs fill, points travel and numbers count to their new value, in 0.7 seconds or less.
 
-The corona is the only thing that moves by itself. When someone prefers reduced motion, everything appears where it ends up.
+The corona and the faint dust above the mountain are the only things that move by themselves. Cards lean towards the mouse, main buttons ripple like liquid and headlines rise once, all adapted from [Scrolltide Components](https://github.com/scrolltide/components-skill) (MIT). When someone prefers reduced motion, everything appears where it ends up.
 
 ## Icons and logo
 

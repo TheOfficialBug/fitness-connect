@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use switchback_domain::{
     Sport,
     load::{FitnessPoint, advance, fitness_series, session_load},
+    runs::{RunGuide, run_guide},
     workout::{self, Step, Summary},
 };
 use switchback_storage::StoredSession;
@@ -59,6 +60,8 @@ struct Training {
     today: NaiveDate,
     /// Fitness is a 42-day average of load, fatigue a 7-day one, freshness yesterday's gap
     days: Vec<FitnessPoint>,
+    /// How far the next run can go before it is a risky step up. Null until there are three recent runs
+    next_run: Option<RunGuide>,
 }
 
 #[derive(Serialize)]
@@ -102,7 +105,8 @@ impl Switchback {
         )
     }
 
-    /// Daily load, fitness, fatigue and freshness, projected forward from planned sessions.
+    /// Daily load, fitness, fatigue and freshness, projected forward from planned sessions, and how far the next run
+    /// can safely go.
     #[tool(annotations(title = "Get training load", read_only_hint = true, open_world_hint = false))]
     async fn get_training_load(&self, Parameters(q): Parameters<LoadRequest>, context: Context) -> Answer {
         answer(
@@ -114,7 +118,8 @@ impl Switchback {
                     .into_iter()
                     .filter(|p| p.date >= from)
                     .collect();
-                Ok(Training { today: s.today, days })
+                // Runs already done today count towards the next one.
+                Ok(Training { today: s.today, days, next_run: run_guide(&s.sessions, s.today + Days::new(1)) })
             }
             .await,
         )

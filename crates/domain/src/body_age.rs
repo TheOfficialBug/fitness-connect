@@ -17,6 +17,8 @@ const RECENT_DAYS: u64 = 30;
 const MAX_YEARS: f64 = 15.0;
 const MIN_FACTORS: usize = 4;
 const MIN_HR_DAYS: usize = 21;
+/// Typical error of a watch's VO₂ max for one person, ml/kg/min.
+const VO2_ERROR: f64 = 4.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -43,6 +45,8 @@ pub struct BodyAge {
     pub body_age: f64,
     pub actual_age: f64,
     pub contributions: Vec<Contribution>,
+    /// Years either way that a watch's usual VO₂ max error alone could add. Null without VO₂ max
+    pub give_or_take: Option<f64>,
     /// Where the last 30 days would move it, in years. Below zero is younger
     pub heading: Option<f64>,
 }
@@ -186,6 +190,10 @@ pub fn body_age(
     Ok(BodyAge {
         body_age: (actual_age + shift(&long)).max(18.0),
         actual_age,
+        give_or_take: long
+            .iter()
+            .any(|(f, _)| *f == Factor::Vo2Max)
+            .then(|| VO2_ERROR / 3.5 * (1.0 / 0.89_f64).log2() * 8.0),
         contributions: long
             .iter()
             .map(|&(factor, value)| Contribution { factor, value, years: years(factor, value, expected) })

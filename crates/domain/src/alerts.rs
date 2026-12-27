@@ -1,9 +1,10 @@
 //! Plain-language flags. They describe changes and never name an illness.
 
-use crate::baseline::{Reading, Signal, baseline, reading, values};
+use crate::baseline::{Reading, Signal, baseline, medicine_changed, reading, values};
 use crate::load::session_load;
 use crate::mean;
-use crate::model::{History, Kind, Profile, Session};
+use crate::model::{History, Kind, Profile, Session, Sport};
+use crate::runs::run_guide;
 use chrono::{Days, NaiveDate};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -35,6 +36,8 @@ pub fn alerts(days: &History, sessions: &[Session], profile: &Profile, today: Na
         high_resting_hr(days, today),
         short_sleep(days, today),
         load_jump(sessions, profile, today),
+        long_run(sessions, today),
+        relearning(days, today),
         vo2_drop(days, today),
         stale(days, today),
     ]
@@ -63,12 +66,16 @@ fn moved_together(days: &History, today: NaiveDate) -> Option<Alert> {
     if off.len() >= 2 {
         let list = off.iter().map(|o| o.2).collect::<Vec<_>>().join(", ");
         let level = if off.len() > 2 { Level::Important } else { Level::Watch };
+        let drank = days.get(&(today - Days::new(1))).and_then(|d| d.drinks).is_some_and(|n| n > 0.0);
+        let why = if drank {
+            "You logged drinks yesterday, which often does this and can linger. If you feel unwell, treat it as more than that."
+        } else {
+            "This can come before an illness, and also after alcohol, a hot room, travel or hard training."
+        };
         return Some(alert(
             level,
             "Several signals moved together",
-            format!(
-                "Against your own normal: {list}. This can come before an illness, and also after alcohol, a hot room, travel or hard training. Go easy today."
-            ),
+            format!("Against your own normal: {list}. {why} Go easy today."),
         ));
     }
     let (r, _, text) = off.into_iter().find(|o| o.1 > 2.5)?;
@@ -87,7 +94,7 @@ fn low_hrv_run(days: &History, today: NaiveDate) -> Option<Alert> {
         .filter(|i| {
             let d = today - Days::new(*i);
             let value = days.get(&d).and_then(|r| r.hrv);
-            value.zip(baseline(days, Signal::Hrv, d)).is_some_and(|(v, b)| v < b.usual - b.spread)
+            value.zip(baseline(days, Signal::Hrv, d)).is_some_and(|(v, b)| b.deviation(v) < -1.0)
         })
         .count();
     (low >= 4).then(|| alert(Level::Watch, "HRV has been low for days",
@@ -129,14 +136,39 @@ fn load_jump(sessions: &[Session], profile: &Profile, today: NaiveDate) -> Optio
     let usual = month.iter().sum::<f64>() / 4.0;
     (month.len() >= 6 && usual > 60.0 && week > usual * 1.5).then(|| {
         alert(
-            Level::Watch,
+            Level::Note,
             "Training jumped this week",
             format!(
-                "Your last seven days hold {:.0}% more load than your usual recent week.",
+                "Your last seven days hold {:.0}% more load than your usual recent week. Expect to feel it. For injuries, one much longer run matters more than a big week.",
                 (week / usual - 1.0) * 100.0
             ),
         )
     })
+}
+
+fn long_run(sessions: &[Session], today: NaiveDate) -> Option<Alert> {
+    let (km, longest) = sessions
+        .iter()
+        .filter(|s| s.kind == Kind::Done && s.sport == Sport::Run)
+        .filter(|s| s.date >= today - Days::new(1) && s.date <= today)
+        .filter_map(|s| s.distance_km.zip(run_guide(sessions, s.date)))
+        .filter(|(km, g)| *km > g.stay_under_km)
+        .map(|(km, g)| (km, g.longest_km))
+        .max_by(|a, b| (a.0 / a.1).total_cmp(&(b.0 / b.1)))?;
+    Some(alert(
+        Level::Watch,
+        "That run was a big step up",
+        format!(
+            "At {km:.1} km it was {:.0}% longer than your longest in the 30 days before. Among 5,205 runners, steps of more than 10% went with more overuse injuries. Keep the next few short and easy.",
+            (km / longest - 1.0) * 100.0
+        ),
+    ))
+}
+
+fn relearning(days: &History, today: NaiveDate) -> Option<Alert> {
+    medicine_changed(days, today)?;
+    baseline(days, Signal::RestingHr, today).is_none().then(|| alert(Level::Note, "Learning your new normal",
+        "You noted a medicine change. Many medicines shift heart rate and HRV by themselves, so earlier days no longer count. This takes about two weeks."))
 }
 
 fn vo2_drop(days: &History, today: NaiveDate) -> Option<Alert> {

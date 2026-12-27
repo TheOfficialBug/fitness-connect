@@ -86,6 +86,11 @@ function stretch(text, k) {
   const f = s => s.repeat ? { ...s, steps: s.steps.map(f) } : { ...s, km: s.km ? s.km * k : s.km, sec: s.sec ? Math.max(15, Math.round(s.sec * k / 15) * 15) : s.sec };
   return showAll(parseWorkout(text).map(f));
 }
+/* About how far a run goes: what was entered, or its steps at your threshold pace. */
+function runKm(s, profile) {
+  if (num(s.km)) return num(s.km); if (!s.steps) return null; const p = prof(profile);
+  try { return flatten(parseWorkout(s.steps)).reduce((a, q) => a + (q.km || 0) + q.sec / (p.pace / Math.max(.4, (q.lo + q.hi) / 200)), 0); } catch (e) { return null; }
+}
 function soften(text, k) {
   const cap = v => v > 75 ? Math.max(75, Math.round(v * (1 - (1 - k) / 3))) : v;
   const e = s => ({ ...s, lo: cap(s.lo), hi: cap(s.hi), sec: s.sec > 1500 ? Math.round(s.sec * k / 60) * 60 : s.sec });
@@ -287,5 +292,5 @@ function fmtPace(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + pad(s
 const fmtTime = s => { s = Math.round(s); const h = Math.floor(s / 3600); return h ? h + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60) : fmtPace(s); };
 const fmtMin = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad(m % 60) : '') : m + ' min'; };
 
-root.E = { iso, parse, addDays, diffDays, monday, mean, num, prof, DEFAULTS, parseWorkout, flatten, stepSec, workoutStats, target, stretch, soften, sessionLoad, fitnessSeries, readiness, DUR, resample, weighted, best, fastest, wbal, analyse, thin, bestCurve, fitCP, predict, riegel, buildPlan, parseFit, parseXml, toZwo, fmtPace, fmtTime, fmtMin };
+root.E = { iso, parse, addDays, diffDays, monday, mean, num, prof, DEFAULTS, parseWorkout, flatten, stepSec, workoutStats, target, runKm, stretch, soften, sessionLoad, fitnessSeries, readiness, DUR, resample, weighted, best, fastest, wbal, analyse, thin, bestCurve, fitCP, predict, riegel, buildPlan, parseFit, parseXml, toZwo, fmtPace, fmtTime, fmtMin };
 })(typeof window === 'undefined' ? globalThis : window);

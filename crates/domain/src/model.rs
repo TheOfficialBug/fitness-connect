@@ -94,6 +94,24 @@ pub struct DayRecord {
     pub moderate_minutes: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vigorous_minutes: Option<f64>,
+    /// How the person felt, 1 (drained) to 5 (great)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feel: Option<f64>,
+    /// Alcoholic drinks that evening. 0 is worth recording too
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drinks: Option<f64>,
+    /// True on a day a medicine was started, stopped or changed. Baselines start again from here
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub medicine_change: Option<bool>,
+    /// One-leg stand, seconds, eyes open, up to 60
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub balance_seconds: Option<f64>,
+    /// Full stands from a chair in 30 seconds, arms crossed
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chair_stands: Option<f64>,
+    /// Best hand grip, kg
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grip_kg: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tag: Option<Tag>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -110,6 +128,11 @@ impl DayRecord {
         in_range("vo2_max", self.vo2_max, 5.0, 100.0)?;
         in_range("stress", self.stress, 0.0, 100.0)?;
         in_range("steps", self.steps, 0.0, 200_000.0)?;
+        in_range("feel", self.feel, 1.0, 5.0)?;
+        in_range("drinks", self.drinks, 0.0, 50.0)?;
+        in_range("balance_seconds", self.balance_seconds, 0.0, 60.0)?;
+        in_range("chair_stands", self.chair_stands, 0.0, 60.0)?;
+        in_range("grip_kg", self.grip_kg, 1.0, 120.0)?;
         for (name, value) in [
             ("sleep_hours", self.sleep_hours),
             ("deep_hours", self.deep_hours),

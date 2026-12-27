@@ -50,7 +50,7 @@ pub fn readiness(days: &History, date: NaiveDate) -> Readiness {
         .into_iter()
         .filter_map(|(signal, weight)| {
             let (value, base) = (signal.of(day)?, baseline(days, signal, date)?);
-            let z = ((value - base.usual) / base.spread * signal.direction()).clamp(-3.0, 3.0);
+            let z = (base.deviation(value) * signal.direction()).clamp(-3.0, 3.0);
             Some((signal, weight, value, base.usual, z))
         })
         .collect();

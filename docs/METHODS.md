@@ -109,7 +109,9 @@ You are only ever compared with yourself. Your normal is the median of the 42 da
 \text{spread} = \max\left(1.4826 \times \text{MAD},\ \text{smallest spread}\right) \qquad z = \frac{\text{today} - \text{median}}{\text{spread}}
 ```
 
-MAD is the median distance from the median, which one odd night barely moves. A reading is off your normal beyond 1.5 spreads. *Grade: Moderate for comparing with your own baseline, ours for the exact limits.*
+MAD is the median distance from the median, which one odd night barely moves. HRV is compared on a log scale, which is [standard practice in sports science](https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188) because its high values spread further than its low ones.
+
+**A new normal.** Baselines start again when the data source changes, because brands measure differently. They also start again on a day marked as a medicine change, because many medicines shift heart rate and HRV by themselves. Readiness then returns after 14 days. A reading is off your normal beyond 1.5 spreads. *Grade: Moderate for comparing with your own baseline, ours for the exact limits.*
 
 **Readiness** starts at 70, your normal. *Grade: Ours, built on moderate evidence.*
 
@@ -136,8 +138,11 @@ Each *z* is limited to 3 either way, and two signals are needed. Below 45 means 
 | Resting heart rate over 100 | Newest reading | Ours. Points to a clinician |
 | Short on sleep | Seven-day average under 6 hours | Sleep evidence below |
 | VO₂ max slipped | Down more than 2 over about a month | Ours |
+| A big step up in one run | Over 10% longer than the longest run of the 30 days before, with at least three to compare | [5,205 runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/), 1.5 to 2.3 times the rate of overuse injury |
+| Training jumped this week | Seven days over 1.5 times the recent weekly average | A sign of tiredness only. In the same runners, weekly jumps did not go with more injuries |
+| Learning your new normal | A medicine change in the last six weeks, and fewer than 14 days since | See above |
 
-In the TemPredict study the detector was 82% sensitive but only 63% specific in the 73 people it was built on, so false alarms are normal. It also used skin temperature, which our alerts don’t. An alert says what changed and lists common causes. It never names an illness.
+In the TemPredict study the detector was 82% sensitive but only 63% specific in the 73 people it was built on, so false alarms are normal. It also used skin temperature, which our alerts don’t. An alert says what changed and lists common causes. It never names an illness. If drinks were logged the evening before, it says so, because [alcohol raises sleeping heart rate and lowers HRV](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366) with each drink.
 
 ## Sleep regularity
 
@@ -201,6 +206,7 @@ Values between points follow a straight line. The total is limited to 15 years e
 - The strength evidence is rated very low certainty by its own authors.
 - The regularity study followed mostly older, white UK adults.
 - A watch estimates VO₂ max, and that estimate is the largest single input.
+- A watch’s VO₂ max is often about 4 off for one person. That alone moves body age by about 1.5 years either way, and the app says so.
 - Nobody has tested this combined score against real outcomes. [CosinorAge](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246), an openly published measure, has been: each extra year went with 8 to 12% higher death risk. It needs minute-by-minute movement, which we don’t collect yet.
 - It isn’t WHOOP Age or Garmin fitness age, and it won’t match them.
 
@@ -210,12 +216,35 @@ Values between points follow a straight line. The total is limited to 15 years e
 
 - Each half needs at least 12 days, and only days from the same data source are used.
 - A pattern is called clear when the gap is at least 2.5 times its standard error.
-- Up to 15 pairs are checked, so chance alone will sometimes look like a pattern.
+- Up to 19 pairs are checked, so chance alone will sometimes look like a pattern.
 - It shows what goes together. It can’t show what causes what.
 
 **Next two weeks** uses the same fitness and fatigue formulas as the rest of the app. Changing a day’s load makes the workout longer or shorter and keeps its intensity. *Grade: Ours.*
 
 **How you feel** is stored and used in patterns. It doesn’t change the readiness score.
+
+## How far to trust each reading
+
+The app shows this beside every signal, because most apps show estimates as if they were exact.
+
+| Reading | Label | Why |
+| --- | --- | --- |
+| Resting heart rate, time asleep | Reliable | [Close to an ECG](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097) and [to a sleep lab](https://pubmed.ncbi.nlm.nih.gov/36016077/). Sleep stages match only about 50 to 61% of the time |
+| HRV, breathing rate | Fairly reliable | Good for trends. Average HRV error ran from about 6 to 16% by brand |
+| VO₂ max | Fairly reliable | [Often 3 to 5 points off](https://link.springer.com/10.1007/s40279-021-01639-y) for one person |
+| Steps | Fairly reliable | Good for trends, less so for one day |
+| Blood oxygen | Rough guide | Varies widely between devices |
+| Stress and Body Battery | Rough guide | [Barely matched how stressed 781 students felt](https://doi.org/10.1037/abn0001013), and the formulas aren’t published |
+
+## Strength and balance tests
+
+| Test | How it’s read | Source |
+| --- | --- | --- |
+| One-leg stand, 10 seconds | Reached or not | [1,702 people aged 51 to 75](https://bjsm.bmj.com/content/early/2022/05/15/bjsports-2021-105360) |
+| Chair stands in 30 seconds | Below-average scores by age and sex, from 60 | [CDC STEADI](https://www.nj.gov/humanservices/doas/forms/STEADI-Assessment-30Sec-508.pdf) |
+| Grip strength | Under 27 kg for men or 16 kg for women counts as low | [European consensus](https://pubmed.ncbi.nlm.nih.gov/30312372/) |
+
+These are shown on their own and don’t change body age.
 
 ## Devices
 
@@ -258,4 +287,7 @@ The hub receives no name or email from Switchback, only a random account number.
 | [Skiba 2012](https://pubmed.ncbi.nlm.nih.gov/22382171/) and its [2015 update](https://arxiv.org/pdf/2108.04510) | W′ balance | Abstract |
 | [Kontro 2025](https://arxiv.org/pdf/2503.14841) | Load formula, 30-second smoothing, measured time constants | Read |
 | [Coggan, The Science of the Performance Manager](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/) | 42 and 7 day constants | Read |
+| [Frandsen 2025, British Journal of Sports Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/) | Long-run steps, weekly jumps | Read |
+| [Araújo 2022, British Journal of Sports Medicine](https://bjsm.bmj.com/content/early/2022/05/15/bjsports-2021-105360) | One-leg stand | Abstract |
+| [Pietilä 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366), [Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097), [Miller 2022](https://pubmed.ncbi.nlm.nih.gov/36016077/), [Siepe 2025](https://doi.org/10.1037/abn0001013), [Buchheit 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188), [European grip consensus](https://pubmed.ncbi.nlm.nih.gov/30312372/), CDC STEADI | Alcohol, device accuracy, stress scores, log HRV, home tests | From the project’s own research file, which records its fact-checks |
 | [CosinorAge 2024, npj Digital Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC11150246) | Limits of body age | Read |

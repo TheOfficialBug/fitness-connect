@@ -11,10 +11,17 @@ const METRICS = {
   hrv: ['HRV', 'ms', 1, 3, 0], rhr: ['Resting heart rate', 'bpm', -1, 1.5, 0], spo2: ['Blood oxygen', '%', 1, 1, 0], resp: ['Breathing rate', '/min', -1, .5, 1],
   sleep: ['Sleep', 'h', 1, .4, 1], vo2: ['VO₂ max', '', 1, .8, 1], stress: ['Stress', '', -1, 4, 0], battery: ['Body Battery peak', '', 1, 6, 0], steps: ['Steps', '', 1, 1200, 0]
 };
-function baseline(days, k, date) { // brands measure differently, so each source gets its own baseline
-  const src = (days[date] || {}).source, a = []; for (let d = E.addDays(date, -42); d < date; d = E.addDays(d, 1)) { const x = days[d], v = num(x && x[k]); if (v != null && x.source === src) a.push(v); } if (a.length < 14) return { n: a.length }; const m = median(a), sd = Math.max(METRICS[k][3], 1.4826 * median(a.map(x => Math.abs(x - m)))); return { n: a.length, m, sd, lo: m - 1.5 * sd, hi: m + 1.5 * sd }; }
+/* Six weeks before the date. A new device or a changed medicine starts a new baseline, because both shift readings by
+   themselves. HRV is compared on a log scale, which is how sports science handles its lopsided spread. */
+function baseline(days, k, date) {
+  const src = (days[date] || {}).source, a = [], log = k === 'hrv', f = log ? Math.log : x => x, g = log ? Math.exp : x => x; let from = E.addDays(date, -42), med = null;
+  for (let d = from; d <= date; d = E.addDays(d, 1)) if (days[d] && days[d].med) med = d; if (med) from = med;
+  for (let d = from; d < date; d = E.addDays(d, 1)) { const x = days[d], v = num(x && x[k]); if (v != null && x.source === src) a.push(f(v)); }
+  if (a.length < 14) return { n: a.length, med }; const m = median(a), sd = Math.max(log ? .06 : METRICS[k][3], 1.4826 * median(a.map(x => Math.abs(x - m))));
+  return { n: a.length, m: g(m), lo: g(m - 1.5 * sd), hi: g(m + 1.5 * sd), z: v => (f(v) - m) / sd };
+}
 function reading(days, k, today) { // newest value from the last three days
-  for (let i = 0; i < 3; i++) { const d = E.addDays(today, -i), v = num(days[d] && days[d][k]); if (v != null) { const b = baseline(days, k, d), z = b.m == null ? null : (v - b.m) / b.sd; return { v, date: d, ...b, z, state: z == null ? 'learning' : Math.abs(z) <= 1.5 ? 'normal' : (z > 0) === (METRICS[k][2] > 0) ? 'better' : 'worse' }; } } return null;
+  for (let i = 0; i < 3; i++) { const d = E.addDays(today, -i), v = num(days[d] && days[d][k]); if (v != null) { const b = baseline(days, k, d), z = b.m == null ? null : b.z(v); return { v, date: d, ...b, z, state: z == null ? 'learning' : Math.abs(z) <= 1.5 ? 'normal' : (z > 0) === (METRICS[k][2] > 0) ? 'better' : 'worse' }; } } return null;
 }
 
 /* ---------- sleep timing ---------- */
@@ -64,19 +71,28 @@ function bodyAge(days, sessions, profile, today) {
   return { ...e, real: age, inputs: long, missing: Object.keys(FACTORS).filter(k => long[k] == null), expected: expected(age, profile.sex), heading: both.length >= 4 ? estimate(pick(s), age, profile.sex).diff - estimate(pick(long), age, profile.sex).diff : null };
 }
 
+/* ---------- long runs ----------
+   One run more than 10 % longer than the longest of the past 30 days went with more overuse injuries (Frandsen 2025). */
+function runGuide(sessions, date, planned) {
+  const from = E.addDays(date, -30), r = sessions.filter(s => s.sport === 'run' && (s.kind === 'done' || planned) && s.date >= from && s.date < date).map(s => num(s.km) || (planned && E.runKm(s, planned))).filter(k => k >= .5);
+  if (r.length < 3) return null; const longest = Math.max(...r); return { longest, limit: longest * 1.1 };
+}
 /* ---------- alerts ---------- */
 function alerts(days, sessions, profile, today, load) {
   const out = [], add = (level, title, text) => out.push({ level, title, text }), R = {}; for (const k in METRICS) R[k] = reading(days, k, today);
   const ago = n => E.addDays(today, -n), f1 = v => (+v).toFixed(1);
   const sick = [['hrv', -1, 'HRV is low'], ['rhr', 1, 'resting heart rate is up'], ['resp', 1, 'breathing is faster'], ['spo2', -1, 'blood oxygen is down']].filter(([k, d]) => R[k] && R[k].z != null && R[k].z * d > 1.5 && R[k].date >= ago(1));
-  if (sick.length >= 2) add(sick.length > 2 ? 'high' : 'watch', 'Several signals moved together', 'Your ' + sick.map(s => s[2]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', all against your own normal. This can come before an illness, and also after alcohol, a hot room, travel or hard training. Go easy today.');
+  if (sick.length >= 2) add(sick.length > 2 ? 'high' : 'watch', 'Several signals moved together', 'Your ' + sick.map(s => s[2]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ', all against your own normal. ' + (num((days[ago(1)] || {}).drinks) > 0 ? 'You logged drinks yesterday, which often does this and can linger. If you feel unwell, treat it as more than that.' : 'This can come before an illness, and also after alcohol, a hot room, travel or hard training.') + ' Go easy today.');
   else for (const [k, d, t] of sick) if (Math.abs(R[k].z) > 2.5) add('watch', 'Your ' + t, `${f1(R[k].v)} ${METRICS[k][1]} against a usual ${f1(R[k].m)}. One reading alone often settles by the next day.`);
-  const low = [0, 1, 2, 3, 4].map(i => { const v = num(days[ago(i)] && days[ago(i)].hrv), b = baseline(days, 'hrv', ago(i)); return v != null && b.m != null ? v < b.m - b.sd : null; }).filter(x => x != null);
+  const low = [0, 1, 2, 3, 4].map(i => { const v = num(days[ago(i)] && days[ago(i)].hrv), b = baseline(days, 'hrv', ago(i)); return v != null && b.m != null ? b.z(v) < -1 : null; }).filter(x => x != null);
   if (low.length >= 4 && low.filter(Boolean).length >= 4) add('watch', 'HRV has been low for days', 'At least four of your last five nights sat below your usual range. Look at sleep, stress and training load together.');
   const ox = vals(days, 'spo2', ago(6), today); if (ox.filter(v => v < 90).length >= 2) add('high', 'Low overnight oxygen on several nights', 'At least two nights this week averaged under 90%. A loose watch and altitude both cause this, and wrist sensors aren’t medical devices. If it keeps happening, or you feel breathless, talk to a clinician.');
   if (R.rhr && R.rhr.v >= 100) add('high', 'Resting heart rate is over 100', 'If you’re at rest and this continues, contact a clinician. Get urgent help for chest pain, fainting or trouble breathing.');
   const sl = vals(days, 'sleep', ago(6), today); if (sl.length >= 5 && mean(sl) < 6) add('watch', 'Short on sleep this week', `You’ve averaged ${f1(mean(sl))} hours. An earlier night will do more for you than another hard session.`);
-  const L7 = sessions.filter(s => s.kind === 'done' && s.date > ago(7) && s.date <= today).reduce((a, s) => a + load(s), 0), L28 = sessions.filter(s => s.kind === 'done' && s.date > ago(35) && s.date <= ago(7)), old = L28.reduce((a, s) => a + load(s), 0) / 4; if (L28.length >= 6 && old > 60 && L7 > old * 1.5) add('watch', 'Training jumped this week', `Your last seven days hold ${Math.round((L7 / old - 1) * 100)}% more load than your usual recent week.`);
+  const L7 = sessions.filter(s => s.kind === 'done' && s.date > ago(7) && s.date <= today).reduce((a, s) => a + load(s), 0), L28 = sessions.filter(s => s.kind === 'done' && s.date > ago(35) && s.date <= ago(7)), old = L28.reduce((a, s) => a + load(s), 0) / 4; if (L28.length >= 6 && old > 60 && L7 > old * 1.5) add('info', 'Training jumped this week', `Your last seven days hold ${Math.round((L7 / old - 1) * 100)}% more load than your usual recent week. Expect to feel it. For injuries, one much longer run matters more than a big week.`);
+  const run = [ago(1), today].flatMap(d => sessions.filter(s => s.kind === 'done' && s.sport === 'run' && s.date === d && num(s.km)).map(s => ({ km: num(s.km), g: runGuide(sessions, d) }))).filter(r => r.g && r.km > r.g.limit).sort((a, b) => b.km / b.g.longest - a.km / a.g.longest)[0];
+  if (run) add('watch', 'That run was a big step up', `At ${f1(run.km)} km it was ${Math.round((run.km / run.g.longest - 1) * 100)}% longer than your longest in the 30 days before. Among 5,205 runners, steps of more than 10% went with more overuse injuries. Keep the next few short and easy.`);
+  if (baseline(days, 'rhr', today).med && baseline(days, 'rhr', today).m == null) add('info', 'Learning your new normal', 'You noted a medicine change. Many medicines shift heart rate and HRV by themselves, so earlier days no longer count. This takes about two weeks.');
   const va = vals(days, 'vo2', ago(9), today), vb = vals(days, 'vo2', ago(60), ago(30)); if (va.length && vb.length >= 3 && mean(va) < mean(vb) - 2) add('watch', 'VO₂ max has slipped', `Down ${f1(mean(vb) - mean(va))} over about a month. Watches estimate this, so heat, hills and time off can all pull it down.`);
   const last = Object.keys(days).filter(d => d <= today && ['hrv', 'rhr', 'sleep', 'steps'].some(k => num(days[d][k]) != null)).sort().pop(); if (last && E.diffDays(last, today) >= 2) add('info', 'No fresh health data', `The newest reading is from ${E.diffDays(last, today)} days ago, so alerts may be out of date.`);
   return out.sort((a, b) => ['high', 'watch', 'info'].indexOf(a.level) - ['high', 'watch', 'info'].indexOf(b.level));
@@ -86,7 +102,7 @@ function alerts(days, sessions, profile, today, load) {
 const PARTS = { hrv: .4, rhr: .3, sleep: .2, resp: .1 };
 function dayScore(days, d) {
   const x = days[d] || {}, parts = []; let s = 0, w = 0;
-  for (const k in PARTS) { const v = num(x[k]), b = v == null ? {} : baseline(days, k, d); if (b.m == null) continue; const z = clamp((v - b.m) / b.sd * METRICS[k][2], -3, 3); parts.push({ k, v, usual: b.m, pull: 13 * PARTS[k] * z }); s += PARTS[k] * z; w += PARTS[k]; }
+  for (const k in PARTS) { const v = num(x[k]), b = v == null ? {} : baseline(days, k, d); if (b.m == null) continue; const z = clamp(b.z(v) * METRICS[k][2], -3, 3); parts.push({ k, v, usual: b.m, pull: 13 * PARTS[k] * z }); s += PARTS[k] * z; w += PARTS[k]; }
   const ready = parts.length >= 2 ? Math.round(clamp(70 + 13 * s / w, 4, 99)) : null, ill = x.tag === 'ill' || x.tag === 'injured';
   return { ready, parts: parts.map(q => ({ ...q, pull: q.pull / w })), ill, sleep: num(x.score) != null ? Math.round(x.score) : num(x.sleep) != null ? Math.round(clamp(x.sleep / 8 * 100, 0, 100)) : null, mood: ill ? 'stop' : ready == null ? null : ready < 45 ? 'ease' : ready < 62 ? 'steady' : 'push' };
 }
@@ -94,7 +110,7 @@ const room = (mood, fit) => { const f = Math.max(20, fit), [lo, hi] = { stop: [0
 /* ---------- patterns: does one habit go with a different reading? ----------
    Splits up to 120 days at the middle value of the habit and compares the two averages. "clear" needs 12 days a side
    and a gap of at least 2.5 standard errors. It shows what goes together, never what causes what. */
-const CAUSES = { load: (days, l, d) => l[E.addDays(d, -1)] || 0, bed: (days, l, d) => { const n = night(days[d], d); return n && n[0]; }, sleep: (days, l, d) => num((days[d] || {}).sleep), steps: (days, l, d) => num((days[E.addDays(d, -1)] || {}).steps) };
+const CAUSES = { load: (days, l, d) => l[E.addDays(d, -1)] || 0, bed: (days, l, d) => { const n = night(days[d], d); return n && n[0]; }, sleep: (days, l, d) => num((days[d] || {}).sleep), steps: (days, l, d) => num((days[E.addDays(d, -1)] || {}).steps), drinks: (days, l, d) => num((days[E.addDays(d, -1)] || {}).drinks) };
 function pattern(days, loads, x, y, today) {
   if (x === y) return null; const p = [], first = Object.keys(loads).sort()[0], src = (days[today] || {}).source;
   for (let i = 119; i >= 0; i--) { const d = E.addDays(today, -i), v = days[d], b = num(v && v[y]), a = v && CAUSES[x](days, loads, d); if (b == null || a == null || v.source !== src || (x === 'load' && !(first < d))) continue; p.push({ d, x: a, y: b }); }
@@ -102,5 +118,5 @@ function pattern(days, loads, x, y, today) {
   const s = g => { const a = g.map(q => q.y), m = mean(a); return { m, n: a.length, v: a.reduce((t, q) => t + (q - m) ** 2, 0) / (a.length - 1) }; }, a = s(lo), b = s(hi), se = Math.sqrt(a.v / a.n + b.v / b.n), t = se ? (b.m - a.m) / se : 0;
   return { pts: p, cut, lo: a.m, hi: b.m, n: p.length, t, clear: Math.abs(t) >= 2.5 };
 }
-root.H = { pattern, CAUSES, dayScore, room,  METRICS, FACTORS, median, vals, baseline, reading, night, regularity, expected, yearsFor, inputs, estimate, bodyAge, alerts };
+root.H = { runGuide, VO2_MARGIN: 4 / 3.5 * L(1 / .89) * YEARS, pattern, CAUSES, dayScore, room,  METRICS, FACTORS, median, vals, baseline, reading, night, regularity, expected, yearsFor, inputs, estimate, bodyAge, alerts };
 })(typeof window === 'undefined' ? globalThis : window);

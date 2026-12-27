@@ -218,6 +218,7 @@ async fn a_person_can_log_and_ask() {
             "get_training_load",
             "list_devices",
             "list_sessions",
+            "look_up_evidence",
             "preview_workout",
             "record_days",
             "save_profile",
@@ -254,6 +255,17 @@ async fn a_person_can_log_and_ask() {
         14
     );
     assert!(s.call(&t, "get_body_age", json!({})).await.1["body_age"].as_f64().unwrap() < 42.0);
+
+    let (_, found) = s.call(&t, "look_up_evidence", json!({ "query": "long run injury" })).await;
+    assert_eq!(found["findings"][0]["topic"], "Long-run jumps and injury");
+    assert!(!s.call(&t, "look_up_evidence", json!({})).await.1["topics"].as_array().unwrap().is_empty());
+    let runs: Vec<_> = [(3, 8.0), (9, 10.0), (20, 9.0)].map(|(ago, km)| json!({ "session": { "date": today - chrono::Days::new(ago), "title": "Run", "sport": "run", "kind": "done", "minutes": 50, "distance_km": km } })).into();
+    let (_, saved) = s.call(&t, "save_sessions", json!({ "sessions": runs })).await;
+    let guide = &s.call(&t, "get_training_load", json!({})).await.1["next_run"];
+    assert_eq!(guide["longest_km"], 10.0);
+    for id in saved["ids"].as_array().unwrap() {
+        assert!(!s.call(&t, "delete_session", json!({ "id": id })).await.0);
+    }
 
     let ride = json!({ "sessions": [{ "external_id": "garmin:1", "session": { "date": today, "title": "Ride", "sport": "ride", "kind": "done", "minutes": 60, "weighted_power": 220 } }] });
     let (_, first) = s.call(&t, "save_sessions", ride.clone()).await;

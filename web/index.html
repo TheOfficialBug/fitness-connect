@@ -5,7 +5,7 @@
 <!-- Data, for whoever edits this next. Private per viewer, under data/users/<id>/:
  profile (doc)            ftp cp wprime lthr maxhr resthr pace(s/km) swimPace(s/100m) startFitness goal{date,name,sport}
  lists/sessions/<id>      date kind:done|planned sport:ride|run|swim|strength title min km hr watts wp rpe load steps notes + analysis fields
- lists/days/<YYYY-MM-DD>  hrv rhr sleep(h) deep rem light awake bed wake(local time) score spo2 spo2low resp vo2 stress battery steps mod vig feel(1-5) tag:rest|ill|injured|holiday note
+ lists/days/<YYYY-MM-DD>  hrv rhr sleep(h) deep rem light awake bed wake(local time) score spo2 spo2low resp vo2 stress battery steps mod vig feel(1-5) drinks(that evening) med(true: medicine changed) balance(s) chair(stands) grip(kg) tag:rest|ill|injured|holiday note
  garminId on a session means it came from garmin_bridge.py; its recording loads on demand
  lists/library/<id>       title sport steps      lists/streams/<sessionId>  thinned recording
  "steps" is the workout shorthand parsed in engine.js. -->
@@ -102,8 +102,19 @@ button.fac{width:100%;border-width:0 0 1px;border-radius:0;text-align:start;font
 .why{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:start;background:var(--panel);border:0;border-radius:18px;padding:12px 16px;font-weight:400}
 #dayD{position:fixed;inset:auto 0 0;z-index:35;max-height:74dvh;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;box-shadow:0 0 0 1px var(--line)}.side.open #dayD{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}.side.open #scrim{display:block;position:fixed;inset:0;z-index:34;background:#0009}
 .grab{display:block;border:0;border-radius:0;height:44px;margin:-18px -18px -14px;background:none}.grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--edge);margin:auto}}
+/* motion pieces, adapted from Scrolltide Components (MIT, see motion.js) */
+.rt-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.rt-word{display:inline-block;white-space:nowrap}.rt-char{display:inline-block;animation:rt .7s cubic-bezier(.22,1,.36,1) backwards}@keyframes rt{from{opacity:0;translate:0 .55em}}
+.tilt{position:relative;transition:scale .2s}.tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--glow,0);background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),#ffffff1c,transparent 60%)}
+button.main{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent}button.goo:has(>.goo-gl){background:transparent;border-color:transparent}.goo-gl{position:absolute;z-index:-1;pointer-events:none;max-width:none}
+.rail{display:grid;gap:12px}.rail-view{overflow:clip;overflow-clip-margin:3px;border-radius:22px}.rail-track{display:flex;gap:14px;touch-action:pan-y;cursor:grab;user-select:none;will-change:transform}.rail-track:active{cursor:grabbing}.card{flex:0 0 min(86%,378px);display:flex;flex-direction:column;gap:10px;background:var(--panel);border-radius:26px 26px 26px 6px;padding:22px;min-height:236px}.card h3{font-size:20px;line-height:1.2}.card .row{margin-top:auto;justify-content:space-between}.card a{min-height:44px;display:inline-flex;align-items:center}
+.rail-nav{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}.rail-nav[hidden]{display:none}.rail-nav button{width:44px;padding:0;display:grid;place-items:center}
+.peak{position:relative}.dust{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(#000 45%,transparent 85%);mask:linear-gradient(#000 45%,transparent 85%)}.peak #climb{position:relative}
+.ctx summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;text-decoration:underline;text-underline-offset:4px;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx .stackv{padding-top:6px}ul.how{margin:0;padding-inline-start:20px;display:grid;gap:5px}
+.trust{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding-top:14px}.bars3{display:flex;gap:3px;align-items:flex-end;height:20px;flex:none}.bars3 i{width:6px;border-radius:2px;background:var(--soft);height:8px}.bars3 i:nth-child(2){height:14px}.bars3 i:nth-child(3){height:20px}.bars3 .on{background:var(--ready)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.trio .panel{grid-template-rows:auto auto 1fr auto}@media(max-width:940px){.trio{grid-template-columns:minmax(0,1fr)}}
+.ring{position:relative;width:200px;margin:8px auto 18px}.ring circle{fill:none;stroke:var(--soft);stroke-width:9}.ring #tsC{stroke:var(--ready);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}.ring b{position:absolute;inset:0;display:grid;place-content:center;font-size:64px;font-variant-numeric:tabular-nums}.note p{font-size:15px;max-width:46ch}
 </style>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog><div id="toast" role="status" hidden></div><div id="tip" aria-hidden="true"></div>
 <footer><div class="wrap small dim"><p>For education and general fitness. The numbers are estimates from published training models, not medical advice. See a clinician about chest pain, fainting or illness that isn’t clearing.</p></div></footer>
-<script src="engine.js"></script><script src="health.js"></script><script src="corona.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="health.js"></script><script src="corona.js"></script><script src="motion.js"></script><script src="app.js"></script>
 </body></html>
