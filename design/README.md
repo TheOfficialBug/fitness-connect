@@ -70,7 +70,9 @@ Use glass only where something moves underneath: the header, the phone navigatio
 
 ## The month
 
-Each week is a mountain range and each day a peak. Height is training load, the snowcap is the sport, and a dashed outline is a plan. Drag across days to add them up. When someone prefers reduced motion, everything appears where it ends up.
+Each week is a mountain range and each day a peak. Height is training load, the snowcap is the sport, and a dashed outline is a plan. Drag across days to add them up.
+
+Above it, a sky follows the person rather than the planet: the sun rises when they woke and the moon when they went to bed. The moon shows its real phase. Moving to another day plays the sunset, night and sunrise in between. When someone prefers reduced motion, everything appears where it ends up.
 
 ## Icons and logo
 
