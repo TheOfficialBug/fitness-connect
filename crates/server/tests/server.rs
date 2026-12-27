@@ -38,6 +38,7 @@ struct FakeHub {
     deleted: Mutex<Vec<HubAccount>>,
     fetches: Mutex<Vec<(NaiveDate, NaiveDate)>>,
     down: Mutex<bool>,
+    slow: Mutex<bool>,
 }
 
 #[async_trait::async_trait]
@@ -66,6 +67,9 @@ impl DeviceHub for FakeHub {
     }
     async fn fetch(&self, _: HubAccount, from: NaiveDate, to: NaiveDate) -> Result<Batch, DeviceError> {
         self.fetches.lock().unwrap().push((from, to));
+        if *self.slow.lock().unwrap() {
+            std::future::pending::<()>().await;
+        }
         if *self.down.lock().unwrap() {
             return Err(DeviceError::Unavailable(None));
         }
@@ -181,6 +185,8 @@ async fn only_good_tokens_get_in() {
 
     let bare = s.http.post(format!("{}/mcp", s.url)).send().await.unwrap();
     assert_eq!(bare.status(), 401);
+    assert_eq!(bare.headers()["cache-control"], "no-store");
+    assert_eq!(bare.headers()["x-content-type-options"], "nosniff");
     let challenge = bare.headers()["www-authenticate"].to_str().unwrap();
     assert!(challenge.contains("/.well-known/oauth-protected-resource/mcp"), "{challenge}");
     let about: Value = s
@@ -290,6 +296,12 @@ async fn a_person_can_log_and_ask() {
     assert!(failed && why.as_str().unwrap().contains("spo2 must be between"), "{why}");
     assert!(s.call(&t, "preview_workout", json!({ "sport": "ride", "steps": "hello" })).await.0);
     assert!(s.call(&t, "get_day", json!({ "date": "0001-01-01" })).await.0);
+    for far in ["0001-01-01", "+200000-01-01"] {
+        assert!(s.call(&t, "record_days", json!({ "days": [{ "date": far, "readings": {} }] })).await.0);
+        let session = json!({ "date": far, "title": "Run", "sport": "run", "kind": "done", "minutes": 30 });
+        assert!(s.call(&t, "save_sessions", json!({ "sessions": [{ "session": session }] })).await.0);
+    }
+    assert!(s.call(&t, "list_sessions", json!({ "from": "0001-01-01" })).await.0);
 }
 
 #[tokio::test]
@@ -360,4 +372,64 @@ async fn one_busy_person_is_slowed_without_slowing_others() {
     }
     assert_eq!(s.rpc(&a, "tools/list", json!({})).await.status(), 429);
     assert_eq!(s.rpc(&b, "tools/list", json!({})).await.status(), 200);
+}
+
+#[tokio::test]
+async fn a_stuck_hub_does_not_hold_up_an_answer() {
+    let s = start(1000).await;
+    let t = s.token(&person("eve"), BOTH, json!({}));
+    s.call(&t, "connect_device", json!({ "device": "oura" })).await;
+    *s.hub.slow.lock().unwrap() = true;
+    let asked = std::time::Instant::now();
+    assert!(!s.call(&t, "get_day", json!({})).await.0);
+    assert!(asked.elapsed().as_secs() < 20);
+}
+
+/// A server on this computer with one fixed token and no device hub.
+#[tokio::test]
+async fn erasing_works_after_devices_are_turned_off() {
+    let repo = Arc::new(Memory::default());
+    let user = switchback_storage::UserId::new("local").unwrap();
+    repo.save_device_account(&user, uuid::Uuid::new_v4()).await.unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let bind = listener.local_addr().unwrap();
+    let url = format!("http://{bind}");
+    let config = Config {
+        bind,
+        public_url: url.clone(),
+        database_url: None,
+        database_connections: 1,
+        auth: AuthMode::Local { token: "only-for-this-test".into() },
+        requests_per_minute: 100,
+        hub: None,
+    };
+    let app = http::router(&config, repo.clone(), None).unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let s = Server { url, http: reqwest::Client::new(), hub: Arc::default() };
+    assert!(!s.call("only-for-this-test", "erase_my_data", json!({ "confirm": "erase everything" })).await.0);
+    assert_eq!(repo.device_account(&user).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn a_sign_in_outage_is_asked_about_once() {
+    use switchback_server::auth::{Denied, Verifier};
+    let tries = Arc::new(Mutex::new(0));
+    let count = tries.clone();
+    let provider = listen(Router::new().fallback(move || async move {
+        *count.lock().unwrap() += 1;
+        axum::http::StatusCode::BAD_GATEWAY
+    }))
+    .await;
+    let mode = AuthMode::OAuth {
+        issuer: ISSUER.into(),
+        jwks_url: format!("http://{provider}/jwks"),
+        audience: "https://us.test/mcp".into(),
+    };
+    let verifier = Verifier::new(mode).unwrap();
+    let header = Header { kid: Some("made-up".into()), ..Header::new(Algorithm::ES256) };
+    let token = encode(&header, &json!({ "sub": "a" }), &EncodingKey::from_ec_pem(&KEY).unwrap()).unwrap();
+    for _ in 0..5 {
+        assert_eq!(verifier.verify(&token).await.unwrap_err(), Denied::Unavailable);
+    }
+    assert_eq!(*tries.lock().unwrap(), 1);
 }

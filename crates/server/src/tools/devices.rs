@@ -8,6 +8,8 @@ use switchback_storage::{NewSession, UserId};
 
 /// Reading an answer refreshes device data at most this often.
 const FRESH_FOR: Duration = Duration::minutes(30);
+/// Past this, answer from saved data. It must stay well under the 30 seconds a request may take.
+const REFRESH_WAIT: std::time::Duration = std::time::Duration::from_secs(8);
 const REFRESH_DAYS: u64 = 14;
 const BATCH: usize = 200;
 
@@ -94,9 +96,9 @@ impl Switchback {
             Ok(due) => due.map(HubAccount),
             Err(error) => return tracing::error!(?error, "couldn't check device sync"),
         };
-        if let Some(account) = due
-            && self.import(user, account, today - Days::new(REFRESH_DAYS), today).await.is_err()
-        {
+        let Some(account) = due else { return };
+        let import = self.import(user, account, today - Days::new(REFRESH_DAYS), today);
+        if !matches!(tokio::time::timeout(REFRESH_WAIT, import).await, Ok(Ok(_))) {
             tracing::warn!("device refresh failed, answering from saved data");
         }
     }
@@ -104,7 +106,11 @@ impl Switchback {
     /// Removes the person from the hub, for when they erase everything.
     pub(super) async fn forget_devices(&self, user: &UserId) -> Result<(), Failure> {
         if let Some(account) = self.account(user).await? {
-            self.hub()?.delete_account(account).await?;
+            match &self.hub {
+                Some(hub) => hub.delete_account(account).await?,
+                // Devices were turned off here. That must not stop someone erasing what this server holds.
+                None => tracing::warn!(account = %account.0, "no device hub is set up, so its account wasn't deleted"),
+            }
         }
         Ok(())
     }

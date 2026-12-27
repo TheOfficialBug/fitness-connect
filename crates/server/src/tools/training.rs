@@ -1,4 +1,4 @@
-use super::{Answer, Context, Failure, Switchback, answer, local_today, principal};
+use super::{Answer, Context, Failure, Switchback, answer, local_today, principal, sensible};
 use chrono::{Days, NaiveDate};
 use rmcp::{handler::server::wrapper::Parameters, schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
@@ -90,6 +90,8 @@ impl Switchback {
                 let profile = self.repo.profile(&user).await?;
                 let today = local_today(&profile);
                 let (from, to) = (q.from.unwrap_or(today - Days::new(28)), q.to.unwrap_or(today + Days::new(14)));
+                sensible(from)?;
+                sensible(to)?;
                 if from > to {
                     return Err(Failure::Caller("from must be on or before to".into()));
                 }

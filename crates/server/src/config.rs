@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use std::{env, net::SocketAddr};
 
 /// Everything the server needs, read once at start so a bad setting fails right away.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Config {
     pub bind: SocketAddr,
     /// Where people reach the server, such as https://mcp.example.com
@@ -13,6 +13,13 @@ pub struct Config {
     pub requests_per_minute: u32,
     /// The Open Wearables server that holds device sign-ins
     pub hub: Option<Hub>,
+}
+
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // never the database address, which holds a password
+        write!(f, "Config({}, {}, {:?}, {:?})", self.bind, self.public_url, self.auth, self.hub)
+    }
 }
 
 #[derive(Clone)]
@@ -51,7 +58,7 @@ impl Config {
         let public_url = var("PUBLIC_URL").unwrap_or_else(|| format!("http://{bind}")).trim_end_matches('/').to_owned();
         let auth = match (var("OAUTH_ISSUER"), var("LOCAL_TOKEN")) {
             (Some(issuer), None) => AuthMode::OAuth {
-                jwks_url: var("OAUTH_JWKS_URL").context("OAUTH_JWKS_URL is needed with OAUTH_ISSUER")?,
+                jwks_url: secure(var("OAUTH_JWKS_URL").context("OAUTH_JWKS_URL is needed with OAUTH_ISSUER")?)?,
                 audience: var("OAUTH_AUDIENCE").unwrap_or_else(|| format!("{public_url}/mcp")),
                 issuer,
             },
@@ -87,6 +94,16 @@ impl Config {
     }
 }
 
+/// Anyone able to change the keys on their way here could sign in as anybody.
+fn secure(jwks_url: String) -> Result<String> {
+    let url = reqwest::Url::parse(&jwks_url).context("OAUTH_JWKS_URL isn't a web address")?;
+    let here = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    if url.scheme() != "https" && !(here && url.scheme() == "http") {
+        bail!("OAUTH_JWKS_URL must start with https://");
+    }
+    Ok(jwks_url)
+}
+
 fn var(name: &str) -> Option<String> {
     env::var(name).ok().filter(|v| !v.is_empty())
 }
@@ -97,4 +114,30 @@ fn number(name: &str, default: u32) -> Result<u32> {
         bail!("{name} must be above 0");
     }
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sign_in_keys_need_a_secure_address() {
+        let ok = |url: &str| secure(url.into()).is_ok();
+        assert!(ok("https://id.test/jwks") && ok("http://localhost:9000/jwks") && ok("http://[::1]/jwks"));
+        assert!(!ok("http://id.test/jwks") && !ok("http://localhost.evil.test/jwks") && !ok("file:///jwks"));
+    }
+
+    #[test]
+    fn printing_the_settings_shows_no_secrets() {
+        let config = Config {
+            bind: SocketAddr::from(([127, 0, 0, 1], 8080)),
+            public_url: "http://127.0.0.1:8080".into(),
+            database_url: Some("postgres://me:hidden@db/x".into()),
+            database_connections: 1,
+            auth: AuthMode::Local { token: "hidden".into() },
+            requests_per_minute: 1,
+            hub: Some(Hub { url: "https://hub.test".into(), key: "hidden".into() }),
+        };
+        assert!(!format!("{config:?}").contains("hidden"));
+    }
 }
